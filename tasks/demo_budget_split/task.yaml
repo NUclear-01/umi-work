@@ -1,0 +1,22 @@
+# 示例任务二：表单 → 人在环 → 容错 → 出交付物。
+#
+# 与 `demo_hello_gate`（演示 agent 迭代范式）分工不同，这一份演示的是**另一头**：
+#   · `form.py` 的宿主契约（多页表单 `multi_guide` + 导入/落盘那几个函数）
+#   · 人在环的三种问法：`io.checkpoint(mode="choice")` / `io.ask_number` / `io.ask_form`
+#   · 步级容错三件套：`retry`（抛异常才重试）/ `default`（失败写兜底值）/ `optional`（失败不拦后续）
+#   · `io.program` 把外部脚本的 stdout 流进命令行面板
+#   · `io.collect_products` 按 yaml 声明把外部产物搬进右栏
+#
+# 领域刻意选"把一笔预算按权重分给几个科室"：纯算术、零第三方依赖、不需要任何 CAD，
+# 所以它能在 CI 里跑，也是新用户最容易一眼看懂"每步在干什么"的形状。
+
+id: demo_budget_split
+name: 示例 · 预算分配（表单 / 人在环 / 容错）
+description: 五步示例：多页表单收输入 → 可选的换算表（演示 default/optional）→
+             外部脚本算分配（演示 io.program + retry）→ agent 听人的意见（演示三种问法）→
+             收产物出交付。演示的都是声明面特性，不含任何业务数据。
+flow: flow
+form: form.py                          # 参数表单解析端（宿主契约见 docs/15 §1 第 7 行）
+env: env.py:build_env                  # 运行期对象：agent 步的"人已交卷"标记要挂在它上面
+workdir: demo_budget_split_work
+tags: [example]

@@ -1,0 +1,39 @@
+{
+  "generated_by": "devtools/stub_inventory.py（不要手改；改完重跑）",
+  "scanned": [
+    "framework",
+    "tasks"
+  ],
+  "note": "callsites=有人真在调（todo_fill 有调用点＝真路径会炸）；mentions=只在注释/docstring/提示词里被提到。同名定义与 legacy 不计入。",
+  "counts": {
+    "todo_fill": 0,
+    "abstract": 2,
+    "todo_fill_with_callsites": 0,
+    "todo_fill_mentioned_only": 0,
+    "by_file": {}
+  },
+  "stubs": [
+    {
+      "file": "framework/contract.py",
+      "line": 222,
+      "symbol": "Field.hint",
+      "name": "hint",
+      "kind": "abstract",
+      "message": "",
+      "callsites": [],
+      "mentions": [
+        "framework/context.py"
+      ]
+    },
+    {
+      "file": "framework/contract.py",
+      "line": 247,
+      "symbol": "Field._parse",
+      "name": "_parse",
+      "kind": "abstract",
+      "message": "",
+      "callsites": [],
+      "mentions": []
+    }
+  ]
+}

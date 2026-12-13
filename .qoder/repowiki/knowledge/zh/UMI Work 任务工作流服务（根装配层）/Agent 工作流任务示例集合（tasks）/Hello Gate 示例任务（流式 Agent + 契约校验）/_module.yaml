@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: tasks/demo_hello_gate
+title: Hello Gate 示例任务（流式 Agent + 契约校验）
+scope:
+    - tasks/demo_hello_gate/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: a6fd7907-831d-4444-9664-6ff2bcb87e45
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: 92a3047a-5610-46ed-bb5e-50f8ccff241d
+        title: Hello Gate 示例任务（流式 Agent + 契约校验）
+    coding_conventions:
+        id: b72255ca-97ef-4a4e-986f-cea9b961b8d3
+        title: Hello Gate 示例任务（流式 Agent + 契约校验）
+    overview:
+        id: b7d8221e-e40d-4889-9c03-28a940d5c1f1
+        title: Hello Gate 示例任务（流式 Agent + 契约校验）
+    tech_stack:
+        id: 8bcf3824-82a6-419f-b9e0-822f464eb278
+        title: Hello Gate 示例任务（流式 Agent + 契约校验）

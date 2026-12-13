@@ -1,0 +1,22 @@
+schema_version: 1
+module_path: tasks
+title: Agent 工作流任务示例集合（tasks）
+scope:
+    - tasks/
+source_files: []
+depends_on: []
+related_to:
+    - path: framework
+      reason: tasks/ 下各任务的 task.yaml + flow/<n>_x/ 描述由 framework 层的 registry 自动发现并装配为 FlowAgent 工作流，形成任务声明 → 框架执行的契约关系。
+kk_module_id: 5e700a70-2a7b-44ee-a30e-c7a6dad86b62
+kk_ordinal: 3
+kk_cards:
+    architecture_design:
+        id: 269f2364-ac2e-4947-bf9e-1f534fccb4ed
+        title: Agent 工作流任务示例集合（tasks）
+    coding_conventions:
+        id: b138464d-43ca-42e5-95d4-bf4b2b010cb9
+        title: Agent 工作流任务示例集合（tasks）
+    overview:
+        id: 0323156d-2270-447f-ac63-27dc64e8d465
+        title: Agent 工作流任务示例集合（tasks）

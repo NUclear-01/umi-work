@@ -1,0 +1,36 @@
+# 示例任务三：多模型评审团（`collab` 步）+ `variants`（一份流程两套口径）。
+#
+# 这一份演示的两族键，在写它之前**没有任何真实使用者**：
+#
+#   · `type: collab` —— `roles[]` / `submit` / `gate`（确定性闸门）/ `stop` /
+#     `instruction` / `rounds` / `max_no_improvement` / `writes` / `deliverable_role`
+#   · `task.yaml` 的 `variants:` —— 同一个 flow，不同 `workdir` 与 `tool_dir`
+#
+# 没有使用者的特性最容易长成"schema 认识、跑起来没反应"的空转键，所以这一份示例
+# 自带测试（`tests/test_example_panel_review.py`）逐条验它们**真的生效**。
+# 写它的过程中记下两条边界（详见 `docs/14`）：`collab.pattern` 被解析
+# 与校验却没人读 ⇒ 键已删（"每人只说一次"用 `rounds: 1` 表达）；`gate` 回的那张
+# "分数卡"只存在于 `collab.py` 的 getattr 里 ⇒ 已定型为 `framework.api.ScoreCard`，
+# 本示例的 `2_panel/gate.py` 直接 import 框架那一份。
+
+id: demo_panel_review
+name: 示例 · 评审团（collab 步 / variants）
+description: 三步示例：程序出初稿 → 三个角色（主笔 + 两位评审）多轮互馈、确定性闸门打分、
+             无改进就停 → 按**变体口径**决定放不放行并出评审报告。
+             `variants` 给出"严口径 / 松口径"两个条目：同一条流程、两个工作目录、
+             两套口径目录 —— 前端列表里它们是两条可以分别点开的任务。
+flow: flow
+workdir: demo_panel_review_work
+tags: [example]
+
+# 变体：条目 id 默认 `本体_键名`，workdir 默认 `<id>_work`（都可用 id:/workdir: 覆盖）。
+# `tool_dir` 是**相对任务包目录**的口径目录，运行时由框架绑到 `env.tool_dir`（见 3 步）。
+variants:
+  strict:
+    label: 严口径
+    tool_dir: panel_strict
+    description: 硬约束必须全过、质量分门槛更高
+  loose:
+    label: 松口径
+    tool_dir: panel_loose
+    description: 允许带 NG 放行（示例用来看"同一份方案两个结论"）

@@ -1,0 +1,33 @@
+schema_version: 1
+module_path: external_agent_layer
+title: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）
+scope:
+    - mcp_tools.py
+    - zwcad_bridge.py
+    - zwcad_mcp_server.py
+    - memory_store.py
+source_files: []
+depends_on: []
+related_to:
+    - path: framework
+      reason: ZWCAD 外部 Agent 层的 MCP Server/LangChain 桥接通过 framework 的模型调用治理与步骤抽象（如 data bus / step）对接 FlowAgent 框架，实现对外部 Agent 的统一接入。
+    - path: frontend_static
+      reason: 外部 ZWCAD Agent 通过 MCP stdio 子进程或进程内 bridge 与前端对话台联动：前端会话由 application_server 调度，MCP Server 提供绘图/DXF 工具，二者在对话台 UI 中共同呈现输出，属于同一用户旅程中对前端展示端的间接配合。
+kk_module_id: 781a9d22-22ed-4506-9a98-3cd72725c3c1
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: 6481d82a-6986-475a-b443-7924f4d7aa28
+        title: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）
+    coding_conventions:
+        id: 541eafa5-0df1-41d3-a897-dc47ff05fea5
+        title: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）
+    overview:
+        id: af4f845a-618b-4168-8b08-022b3f10cc55
+        title: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）
+    tech_stack:
+        id: d52043df-91d3-4db1-9b4d-7ccb3d4b117b
+        title: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）
+    unique_setup_and_commands:
+        id: fd402eb7-98fa-42ee-8965-bcf2280958d9
+        title: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）

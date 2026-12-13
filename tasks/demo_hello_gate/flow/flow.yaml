@@ -1,0 +1,71 @@
+# 示例流程：只写 flow/ 就能跑起来，**框架一行不改**。
+#
+# 这个任务是"新用户会照着抄的那一份"，所以框架承诺的范式必须齐全、且每条都带一句为什么。
+# 支持的键的白名单真源在 `framework/kernel/flow_schema.py`（写了不认识的键会在加载期报错，
+# 不会静默失效）；写任务的说明书是 `docs/09-new-task.md`。
+#
+# 三条最容易抄错、这里都特意标出来了：
+#   · `delivers` 是承诺不是注释 —— 声明了就得真写进运行态（框架当场核对）；
+#   · `needs` 是数据依赖、`sees` 是"模型看见什么"，两件事不是一回事；
+#   · `episodes` 少了 `refresh` 就退化成"拿同一份上下文重问几遍"（见第二个步骤的 model 块）。
+
+name: 示例 · 找一个数（迭代三件套）
+description: code 步 → agent 步（契约 + refresh/stop_when/episodes）→ code 步（产物 + 容错），外加流程级 teardown
+
+# teardown：整条流程结束（**含失败与中止**）时调用一次。没有常驻资源也要不要写？
+# 要 —— 写了它，"这一步在收尾"就在声明面上看得见；真实任务在这里关子进程与命令行面板
+# （见本任务自己的 _shared/lifecycle.py）。
+teardown: _shared/lifecycle.py:close_session
+
+steps:
+  - name: 读入目标
+    type: code
+    folder: 1_read
+    delivers: [target]
+    note: 从上游拿一个数（真实任务里通常是表单或上传件，这里就是一个常量）
+
+  - name: 模型找数
+    type: agent
+    folder: 2_agent
+    needs: [target]
+    # `needs` 是数据依赖（缺了这一步不许开跑），`sees` 是模型可见范围。
+    # 这里把 refresh 算出来的 verdict 与 checks 也给模型看：不给的话，它每轮只能凭
+    # 自己早掉出窗口的草稿回忆"我刚才交的是几、得了多少分"。
+    sees: [target, verdict, checks]
+    delivers: [decision, verdict]      # verdict 由 refresh 写：声明了就同样要真的写出来
+    # 契约（模型必须交出的字段）住在这一步自己的文件夹里 —— 与 system.py /
+    # instruction.py / tool/ 同一套"按文件夹自动发现"的约定。
+    contract: 2_agent/contract.py:RECORD
+    refresh: 2_agent/refresh.py:refresh       # 轮次之间把新事实算回运行态
+    stop_when: 2_agent/refresh.py:stop        # 达标就收手，不等模型自己说"可以了"
+    model:
+      # 模型交出的字段并到哪个键下（下游用 needs: [decision] 取）
+      writes: decision
+      scope: LLM1
+      temperature: 0
+      max_rounds: 5
+      max_attempts: 1
+      # ---- 迭代三件套：episodes / progress / nudge_after，少一件都退化（docs/09 规则 1）
+      episodes: 3                      # 最多几个 episode（轮次预算的**唯一真源**）
+      progress: [try_x]                # 哪些工具算"提交了新事实"（空转判定的依据）
+      nudge_after: 1                   # 连着几轮只读不交卷就提醒（-1=框架默认，0=关掉）
+      # 事实的刷新口径：round = 每次工具往返之后都往对话里插一条"变了什么"。
+      # 一个 episode 有 max_rounds 次来回，只按 episode 刷的话，模型在这几次来回里
+      # 看不见自己刚测出来的得分。措辞在 refresh.py 的 note（同文件自动发现，不是 yaml 键）。
+      refresh_every: round
+      timeout: 120.0
+      stream: true
+
+  - name: 校验并出报告
+    type: code
+    folder: 3_check
+    needs: [target, decision]
+    delivers: [report]
+    retry: 1                           # 抛异常才重试；失败三次也不掀任务时靠 default/optional
+    deliverables:
+      # 非 optional：这一步**必然**产出。文件没落进 outputs/ 就是步骤失败，框架当场报。
+      - {file: report.txt, label: 校验报告}
+      # optional：这一步**可能**产出（没达标时才有那份草稿）。框架不自动登记 optional，
+      # 只认代码里的 io.deliver —— 否则上一版还躺在 outputs/ 里时会被重复登记成
+      # "这一步又产出了一版"，而它其实什么都没做。
+      - {file: draft.txt, label: 未达标草稿, optional: true}

@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: tests
+title: 端到端测试与分层守门套件
+scope:
+    - tests/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: f91b8710-6f40-43df-9375-fe616fb14427
+kk_ordinal: 5
+kk_cards:
+    architecture_design:
+        id: 2e007f5c-9308-4a99-843d-f403e8aef71f
+        title: 端到端测试与分层守门套件
+    coding_conventions:
+        id: 8415545d-b654-44bb-b19b-8a86c6794c2d
+        title: 端到端测试与分层守门套件
+    overview:
+        id: 115a02bd-2a38-4e00-b2a8-22b4271b169d
+        title: 端到端测试与分层守门套件
+    tech_stack:
+        id: bfe82f57-ae72-4510-b009-ac5071f97e35
+        title: 端到端测试与分层守门套件
+    unique_setup_and_commands:
+        id: 78992626-74f8-440b-8b8d-f9b66dc3e21e
+        title: 端到端测试与分层守门套件

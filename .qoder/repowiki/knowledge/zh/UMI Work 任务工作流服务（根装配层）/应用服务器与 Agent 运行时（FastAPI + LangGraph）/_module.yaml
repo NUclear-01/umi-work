@@ -1,0 +1,35 @@
+schema_version: 1
+module_path: application_server
+title: 应用服务器与 Agent 运行时（FastAPI + LangGraph）
+scope:
+    - server.py
+    - action_agent.py
+    - tools.py
+    - llm_config.py
+source_files: []
+depends_on: []
+related_to:
+    - path: framework
+      reason: application_server 通过 framework.api 暴露的唯一公开接口调用 FlowAgent 工作流引擎来驱动 LangGraph Agent 执行循环，是运行时对框架内核的跨层调用。
+    - path: tests
+      reason: tests 套件覆盖 agent API，测试代码直接对 application_server 暴露的对话 API 发起 HTTP 调用进行端到端验证。
+    - path: frontend_static
+      reason: FastAPI 应用服务器以静态文件形式直接分发 frontend_static/ 目录下的单页 HTML、CSS、Markdown 渲染逻辑与图标 sprite，构成对话台前后端的前端↔后端关系。
+kk_module_id: 2d2635ed-8f2b-43d4-8a29-60efa1e3678a
+kk_ordinal: 1
+kk_cards:
+    architecture_design:
+        id: 833dd216-24a4-49e9-8f13-6ab90d3f5a93
+        title: 应用服务器与 Agent 运行时（FastAPI + LangGraph）
+    coding_conventions:
+        id: a5286fa9-bec3-4147-b1c6-31571dcb39c1
+        title: 应用服务器与 Agent 运行时（FastAPI + LangGraph）
+    overview:
+        id: 64884171-c2ff-4312-8872-ebd98e89554f
+        title: 应用服务器与 Agent 运行时（FastAPI + LangGraph）
+    tech_stack:
+        id: 8e9b99c7-80ee-4148-b0d6-4f9f3fa64162
+        title: 应用服务器与 Agent 运行时（FastAPI + LangGraph）
+    unique_setup_and_commands:
+        id: 33c0865b-a1ed-4cd6-b4a5-2bc52c385510
+        title: 应用服务器与 Agent 运行时（FastAPI + LangGraph）

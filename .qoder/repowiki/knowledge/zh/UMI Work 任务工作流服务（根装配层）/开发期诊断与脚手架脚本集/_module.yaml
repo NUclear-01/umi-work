@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: devtools
+title: 开发期诊断与脚手架脚本集
+scope:
+    - devtools/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: bca2a9fd-1f56-400f-a9a9-3b90d0d4a2a0
+kk_ordinal: 6
+kk_cards:
+    architecture_design:
+        id: 92df07be-595c-4ce3-b359-a652f79e130b
+        title: 开发期诊断与脚手架脚本集
+    coding_conventions:
+        id: 5cb407d7-83e2-4bfd-a864-38f69397420f
+        title: 开发期诊断与脚手架脚本集
+    overview:
+        id: c4c526b9-2991-438a-a08b-14a05180f09d
+        title: 开发期诊断与脚手架脚本集
+    tech_stack:
+        id: 688ba91c-cf26-4cab-a38b-527b1725a5c8
+        title: 开发期诊断与脚手架脚本集
+    unique_setup_and_commands:
+        id: 30659ff9-beda-4d1d-8ffa-f741f04355e5
+        title: 开发期诊断与脚手架脚本集

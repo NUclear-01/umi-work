@@ -1,0 +1,5 @@
+{
+  "_说明": "外部 agent 接入层的两把 token：复制本文件为 agent_tokens.json 后填真值（该文件已进 .gitignore，永不入库）。read 只够观测，act 才能建会话/启动/代答。生成随机值：python -c \"import secrets; print(secrets.token_hex(16))\"。也可改用环境变量 CAD_AGENT_READ_TOKEN / CAD_AGENT_ACT_TOKEN。",
+  "read": "",
+  "act": ""
+}

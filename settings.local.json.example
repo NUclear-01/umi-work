@@ -1,0 +1,26 @@
+{
+  "_说明": "本机覆盖模板：复制本文件为 settings.local.json 后填真值（该文件已进 .gitignore，永不入库）。生效口径 = settings.json ⊕ settings.local.json，本机覆盖赢；模型地址、密钥、本机绝对路径只写这里。",
+  "llm": {
+    "base_url": "http://<你的LLM主机>:8000/v1",
+    "model": "<模型名>",
+    "api_key": ""
+  },
+  "multi_llm": {
+    "_说明": "三个通用槽位，留空 = 用主模型的值补齐；各槽位干什么由任务自己定。",
+    "llm1": { "base_url": "", "model": "", "api_key": "" },
+    "llm2": { "base_url": "", "model": "", "api_key": "" },
+    "llm3": { "base_url": "", "model": "", "api_key": "" }
+  },
+  "memory": {
+    "_说明": "长期记忆的 embedding 端点（OpenAI 兼容 /v1/embeddings）。",
+    "base_url": "http://<你的embed主机>:1234/v1",
+    "model": "<embedding模型>",
+    "api_key": ""
+  },
+  "pythons": {
+    "_说明": "工具链解释器槽位：{\"槽位名\": \"本机 python.exe 绝对路径\"}。默认槽位名 occ。",
+    "occ": "D:/path/to/conda-envs/cad-env/python.exe"
+  },
+  "agent_upload_roots": ["D:/work/allowed-upload-dir"],
+  "agent_mcp_allowed_hosts": ["<你的局域网IP>:8321"]
+}

@@ -1,0 +1,25 @@
+schema_version: 1
+module_path: docs
+title: 项目架构文档与生成式清单
+scope:
+    - docs/
+source_files: []
+depends_on: []
+related_to:
+    - path: devtools
+      reason: devtools/ 中的静态分析与生成脚本负责产出 docs/ 目录下存放的前端清单与桩类清单等交接文档，两者属于生成方→消费方的工具链链接。
+kk_module_id: 6bcbb26a-f2a7-4b50-9e9c-ee44170d64d2
+kk_ordinal: 7
+kk_cards:
+    architecture_design:
+        id: a65e7b75-5006-440e-888a-7b983e06a2c3
+        title: 项目架构文档与生成式清单
+    overview:
+        id: 15b11678-8381-41f0-a33c-dbcaaa2058cf
+        title: 项目架构文档与生成式清单
+    tech_stack:
+        id: a3ada531-627a-4ea7-a58e-a3d806455bfb
+        title: 项目架构文档与生成式清单
+    unique_setup_and_commands:
+        id: 1d62af31-52df-45a7-b93d-aff899f3a4ad
+        title: 项目架构文档与生成式清单

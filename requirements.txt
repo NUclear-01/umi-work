@@ -1,0 +1,27 @@
+# 服务栈（起后端 + 任务链 + 对话 agent + 外部 agent 接入层所需的最小集）
+fastapi
+starlette
+uvicorn
+pydantic
+PyYAML
+httpx
+openai
+langchain-core
+langchain-openai
+langgraph
+mcp
+typing_extensions
+ezdxf
+
+# ---------------------------------------------------------------- 可选能力（按需加装）
+#
+# 对话图片缩略：      pip install Pillow          # 不装：图片输入降级，服务照常
+# 长期记忆（向量库）：pip install lancedb pyarrow # 不装：memory_store 降级为不可用，服务照常
+# MCP 客户端工具桥：  pip install langchain-mcp-adapters   # mcp_tools.py 的 chat 侧工具
+#
+# CAD 栈（跑带 OCC 几何的任务工具链才需要）：
+#   pythonocc-core 只在 conda-forge 上有：conda install -c conda-forge pythonocc-core
+#   pip install shapely rtree numpy ezdxf
+#
+# 中望 CAD 的 COM 桥（Windows，只有 zwcad_bridge.py 用到）：
+#   pip install comtypes    # 或 pywin32（探测优先 pywin32，comtypes 兜底）

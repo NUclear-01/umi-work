@@ -1,0 +1,22 @@
+# 示例任务：前端列表里点得到，也是"复制一份就是你的新任务"的那一份。
+#
+# 注册契约只有这个文件：`framework/registry.py::discover()` 扫到目录里有 `task.yaml` 就
+# 注册 ⇒ 出现在前端任务列表。放好文件即完成注册，不改任何注册代码。
+# （目录名以 `_` 或 `.` 开头会被跳过 —— 那是内部目录/模板的写法，示例任务要让人点得到。）
+#
+# 要挂"运行期活对象"（常驻子进程、判据账本…）时再加 `env: <文件>.py:build_env`，
+# 那个文件导出 `build_env(base) -> 任意对象`（真实例子见 tasks/demo_budget_split/env.py）。
+# 任务**不自己 load_flow**：框架按 `flow:` 装配 Workflow。
+#
+# 这份示例刻意只用 `task.yaml` + `flow/`：没有 env、没有表单、不装任何 CAD，
+# 所以新用户照着抄的时候，少写一个文件就知道少写了什么。
+
+id: demo_hello_gate
+name: 示例 · 找一个数（迭代三件套）
+description: 框架的最小完整样板 —— code 步 → agent 步（契约 + refresh / stop_when /
+             episodes）→ code 步（产物 + optional 产物 + 重试），外加流程级 teardown。
+             目标函数的峰藏在程序里，模型每轮必须复测才知道得分：演示"结论由程序算，
+             不由模型自述"。复制这一份改成你的 id 与 steps 就是新任务。
+flow: flow
+workdir: demo_hello_gate_work
+tags: [example, template]

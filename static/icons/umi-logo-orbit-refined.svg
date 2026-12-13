@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" role="img" aria-label="UMI Work logo：红色箭头拖着渐隐尾迹绕 U 形剖面环绕">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6366f1"/>
+      <stop offset="1" stop-color="#4f46e5"/>
+    </linearGradient>
+    <path id="orbit" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z"/>
+    <path id="orbit0" d="M0 0A9.6 3.4 -10 0 0 18.908 -3.334A9.6 3.4 -10 0 0 0 0Z"/>
+    <clipPath id="ring-back"><rect x="-12" y="-12.4" width="48" height="24" transform="rotate(-10 12 11.6)"/></clipPath>
+    <clipPath id="ring-front"><rect x="-12" y="11.6" width="48" height="24" transform="rotate(-10 12 11.6)"/></clipPath>
+    <path id="head" d="M2.4 0L-1.3-2-1.3 2z"/>
+  </defs>
+
+  <rect width="24" height="24" rx="5.4" fill="url(#bg)"/>
+
+  <g transform="translate(0 1.5)">
+  <g clip-path="url(#ring-back)" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round">
+    <path pathLength="100" stroke-opacity="0.02" stroke-dasharray="46 54" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="46" to="-54" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.06" stroke-dasharray="40.25 59.75" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="40.25" to="-59.75" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.13" stroke-dasharray="34.5 65.5" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="34.5" to="-65.5" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.22" stroke-dasharray="28.75 71.25" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="28.75" to="-71.25" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.32" stroke-dasharray="23 77" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="23" to="-77" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.44" stroke-dasharray="17.25 82.75" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="17.25" to="-82.75" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.58" stroke-dasharray="11.5 88.5" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="11.5" to="-88.5" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.74" stroke-dasharray="5.75 94.25" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="5.75" to="-94.25" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <g transform="translate(2.546 13.267)"><use href="#head" fill="#ef4444" fill-opacity="0.74" stroke="none">
+      <animateMotion dur="1.8s" repeatCount="indefinite" rotate="auto"><mpath href="#orbit0"/></animateMotion>
+    </use></g>
+  </g>
+
+  <g fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6 5.5v7c0 3.4 2.7 6.2 6 6.2s6-2.8 6-6.2V5.5"/>
+  </g>
+  <path fill="#ef4444" d="M17.2 0.76q.54 4 4.54 4.54q-4 .54-4.54 4.54q-.54-4-4.54-4.54q4-.54 4.54-4.54z"/>
+
+  <g clip-path="url(#ring-front)" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round">
+    <path pathLength="100" stroke-opacity="0.04" stroke-dasharray="46 54" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="46" to="-54" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.12" stroke-dasharray="40.25 59.75" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="40.25" to="-59.75" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.24" stroke-dasharray="34.5 65.5" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="34.5" to="-65.5" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.39" stroke-dasharray="28.75 71.25" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="28.75" to="-71.25" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.56" stroke-dasharray="23 77" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="23" to="-77" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.74" stroke-dasharray="17.25 82.75" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="17.25" to="-82.75" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-opacity="0.9" stroke-dasharray="11.5 88.5" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="11.5" to="-88.5" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <path pathLength="100" stroke-dasharray="5.75 94.25" d="M2.546 13.267A9.6 3.4 -10 0 0 21.454 9.933A9.6 3.4 -10 0 0 2.546 13.267Z">
+      <animate attributeName="stroke-dashoffset" from="5.75" to="-94.25" dur="1.8s" repeatCount="indefinite"/>
+    </path>
+    <g transform="translate(2.546 13.267)"><use href="#head" fill="#ef4444" stroke="none">
+      <animateMotion dur="1.8s" repeatCount="indefinite" rotate="auto"><mpath href="#orbit0"/></animateMotion>
+    </use></g>
+  </g>
+  </g>
+</svg>

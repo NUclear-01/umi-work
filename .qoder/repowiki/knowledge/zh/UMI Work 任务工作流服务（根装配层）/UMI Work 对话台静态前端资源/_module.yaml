@@ -1,0 +1,23 @@
+schema_version: 1
+module_path: frontend_static
+title: UMI Work 对话台静态前端资源
+scope:
+    - static/
+source_files: []
+depends_on: []
+related_to: []
+kk_module_id: fe1aeceb-6cdd-4ddf-bcff-127e1aa3877a
+kk_ordinal: 4
+kk_cards:
+    architecture_design:
+        id: 3a587701-ec92-4cee-9e56-7222484ff4c8
+        title: UMI Work 对话台静态前端资源
+    coding_conventions:
+        id: f70d1ac0-cc4b-4f35-8cd8-e6ef1f3e8eba
+        title: UMI Work 对话台静态前端资源
+    overview:
+        id: f489543d-ef05-444b-99cc-cd6feb6d72f2
+        title: UMI Work 对话台静态前端资源
+    tech_stack:
+        id: fb5d68b6-fcc5-4134-b2f7-4e7713c94c22
+        title: UMI Work 对话台静态前端资源

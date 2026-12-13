@@ -1,0 +1,26 @@
+schema_version: 1
+module_path: tasks/demo_panel_review
+title: 评审团演示任务（collab 步 + variants 多口径）
+scope:
+    - tasks/demo_panel_review/
+source_files: []
+depends_on: []
+related_to: []
+similar_to:
+    - path: tasks/demo_hello_gate
+      reason: 同属 tasks/ 下的 FlowAgent 示例任务模板，demo_panel_review 侧重多角色协作评审与 variants 口径，demo_hello_gate 侧重流式 Agent + gate 验收，结构相似用途各异。
+kk_module_id: 3804becb-a349-4b7b-bf75-13090b2e81b7
+kk_ordinal: 2
+kk_cards:
+    architecture_design:
+        id: 871451c3-fa93-4976-bed4-4ab9646f0ff0
+        title: 评审团演示任务（collab 步 + variants 多口径）
+    coding_conventions:
+        id: 6197614d-fdb2-40ac-8540-c3b7b34b2361
+        title: 评审团演示任务（collab 步 + variants 多口径）
+    overview:
+        id: 788f2c15-c0ea-47b9-86a9-279e296a2fe9
+        title: 评审团演示任务（collab 步 + variants 多口径）
+    tech_stack:
+        id: 2f1cacaa-2400-4707-8416-9d9a7faa59bf
+        title: 评审团演示任务（collab 步 + variants 多口径）

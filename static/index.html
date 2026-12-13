@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<!-- light dark：系统切暗色时，滚动条/表单控件/弹窗自动走暗色原生外观 -->
+<meta name="color-scheme" content="light dark" />
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f7" />
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1115" />
+<title>UMI Work · 对话台</title>
+<link rel="icon" type="image/png" href="/umi-logo-orbit-refined.png" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<!-- 全站唯一的图标来源：本地矢量 sprite（24 网格、描边 2、currentColor）。
+     界面上不出现 emoji —— 系统 emoji 随操作系统换字形、换颜色、换宽度，混进来那一处
+     就是全场唯一会变样的东西。两段：
+     ① 过程行的行首 marker：后端文案里的符号只是**线上传输的 marker**（arch_viewer 与
+        归档日志靠它），渲染时由 app.js 的 TRACE_ICON_IDS 查表换成这里的 <symbol>；
+     ② 界面控件图标（按钮、标签、文件类型）：由 <use href="#i-…"> 直接引用。
+     加一种 marker：这里加 symbol + app.js 的 TRACE_ICON_IDS 加一行；
+     漏任何一边、或 sprite 里留了没人用的 symbol，由 tests/test_trace_icons.py 咬住。 -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-warn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.9 18a2 2 0 0 0 1.7 3h16.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15 9l-6 6M9 9l6 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-6-6"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 5-5.5"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+  <symbol id="i-hourglass" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 2h14M5 22h14"/><path d="M17 2v5l-5 5-5-5V2"/><path d="M7 22v-5l5-5 5 5v5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M15 5v14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4l12 8-12 8z"/></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-bot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M12 5v3"/><path d="M12 3h.01"/><path d="M9 14h.01M15 14h.01"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 12l10 5 10-5"/><path d="M2 17l10 5 10-5"/></symbol>
+  <symbol id="i-scale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M4.5 7h15"/><path d="M4.5 7 2 13h5zM19.5 7 17 13h5z"/><path d="M2 13a2.5 2.5 0 0 0 5 0M17 13a2.5 2.5 0 0 0 5 0"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V18h8v-3.3A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 7l-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h16"/><path d="M7 20v-6M12 20V8M17 20v-9"/></symbol>
+  <symbol id="i-monitor" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+  <symbol id="i-think" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.5 9a2.5 2.5 0 0 1 4 2c0 1.6-2.5 1.8-2.5 3"/><path d="M11 17h.01"/></symbol>
+  <symbol id="i-calc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8"/><path d="M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><path d="M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L21 21"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M10 3v2M14 3v2M10 19v2M14 19v2M3 10h2M3 14h2M19 10h2M19 14h2"/></symbol>
+  <!-- ↓ 界面控件用的图标（按钮、标签、文件类型）。过程行的 marker 在上面那一段，
+       这一段不参与 marker 查表，只被 <use href="#i-…"> 引用；同一套 24 格描边风格。 -->
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.8 12S5.5 5.5 12 5.5 22.2 12 22.2 12 18.5 18.5 12 18.5 1.8 12 1.8 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 5.8A9.7 9.7 0 0 1 12 5.5c6.5 0 10.2 6.5 10.2 6.5a17.6 17.6 0 0 1-3.3 4.1M6.2 7.9A17.4 17.4 0 0 0 1.8 12S5.5 18.5 12 18.5a9.4 9.4 0 0 0 4.2-1M3 3l18 18"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M7 10.5 12 15.5 17 10.5"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-import" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v9"/><path d="M8 8.5 12 12l4-3.5"/><path d="M4 14v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="i-clipboard" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2"/><path d="M9 10h6M9 14h6M9 18h3"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/><path d="M6 7l1 13a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-13"/><path d="M10 11v7M14 11v7"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3.2 3.2a1 1 0 0 1-.7 1.8H6.5a1 1 0 0 1-.7-1.8L9 9z"/></symbol>
+  <symbol id="i-clip" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11.5 11 20.4a5 5 0 0 1-7.1-7.1l8.6-8.5a3.4 3.4 0 0 1 4.8 4.8l-8.5 8.5a1.8 1.8 0 0 1-2.5-2.5l7.8-7.8"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9.2 9.3A2.9 2.9 0 0 1 14.9 10c0 1.9-2.9 2.4-2.9 4"/><path d="M12 17.5h.01"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.2 9h17.6M3.2 15h17.6"/><path d="M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18z"/></symbol>
+  <symbol id="i-code" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 8 5 12l4 4"/><path d="M15 8l4 4-4 4"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.8-.9 1.8-1.9 0-1.6 1.2-2 2.2-2h1.4A3.6 3.6 0 0 0 21 13.5C21 7.7 17 3 12 3z"/><path d="M7.5 12h.01M9.5 8h.01M14 7.5h.01"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.7"/><path d="M21 16.5 16 12 5.5 20"/></symbol>
+  <symbol id="i-eraser" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20H9"/><path d="M15.5 4.5 4.8 15.2a2 2 0 0 0 0 2.8l1.7 1.7a2 2 0 0 0 2.8 0L20 8.9a2 2 0 0 0 0-2.8l-1.7-1.7a2 2 0 0 0-2.8 0z"/><path d="M9.5 8.5 15.5 14.5"/></symbol>
+  <symbol id="i-arrow-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v14"/><path d="M6.5 12.5 12 18l5.5-5.5"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13.5a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.3"/><path d="M14 10.5a4 4 0 0 0-5.7 0L5.5 13.3a4 4 0 0 0 5.7 5.7l1.3-1.3"/></symbol>
+  <symbol id="i-chev-left" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></symbol>
+  <symbol id="i-chev-right" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18l2-1.4L9 21l2-1.4L13 21l2-1.4L17 21l2-1.4V3l-2 1.4L15 3l-2 1.4L11 3 9 4.4 7 3z"/><path d="M8.5 9h7M8.5 13h5"/></symbol>
+</svg>
+
+<div id="accessOverlay" class="access-overlay hidden" role="dialog" aria-modal="true" aria-label="访问校验">
+  <div class="access-card">
+    <h2><img class="title-icon" src="/umi-logo-orbit-refined.png" width="22" height="22" alt="" /> UMI Work</h2>
+    <p>输入准许 ID 以继续</p>
+    <input type="text" id="accessIdInput" class="masked-key" placeholder="准许 ID" autocomplete="off"
+           aria-describedby="accessError" />
+    <button id="accessSubmitBtn" type="button">进入</button>
+    <span id="accessError" class="access-error" role="alert" aria-live="assertive"></span>
+  </div>
+</div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"><img src="/umi-logo-orbit-refined.png" width="26" height="26" alt="" /></span>
+    <span class="brand-name">UMI Work</span>
+    <button id="sidebarToggleBtn" class="sidebar-toggle" type="button"
+            title="收起 / 展开侧栏" aria-label="收起或展开侧栏"><svg class="ui-ico" width="16" height="16" aria-hidden="true"><use href="#i-chev-left"></use></svg></button>
+  </div>
+
+  <button id="newSessionBtn" class="new-session-btn" type="button">
+    <span class="btn-mark" aria-hidden="true">＋</span><span class="btn-label">新对话</span>
+  </button>
+  <button id="newTaskBtn" class="new-task-btn" type="button">
+    <span class="btn-mark" aria-hidden="true">＋</span><span class="btn-label">新任务</span>
+  </button>
+
+  <div class="session-list-wrap">
+    <div class="sidebar-section-title" id="sessionListLabel">对话历史</div>
+    <div id="sessionList" class="session-list" role="list" aria-labelledby="sessionListLabel">
+      <div class="session-empty muted">暂无对话</div>
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <button id="zwcadBtn" class="icon-btn zwcad-btn" type="button"
+            title="发现并绑定 ZWCAD 中已打开的文档，让 Agent 实时改图">
+      <span class="icon-btn-mark" aria-hidden="true"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-link"></use></svg></span>
+      <span class="icon-btn-label">ZWCAD</span>
+      <span id="zwcadBadge" class="zwcad-badge off">未连接</span>
+    </button>
+    <button id="settingsBtn" class="icon-btn" type="button" title="设置">
+      <span class="icon-btn-mark" aria-hidden="true"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>
+      <span class="icon-btn-label">设置</span>
+    </button>
+  </div>
+</aside>
+
+<main class="main">
+  <header class="stats-bar" id="statsBar" role="group" aria-label="Token 与速度统计">
+    <div class="stat-card">
+      <span class="stat-label" title="本会话累计输入 tokens">输入</span>
+      <span class="stat-value" id="statPrompt">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label" title="本会话累计输出 tokens">输出</span>
+      <span class="stat-value" id="statCompletion">0</span>
+    </div>
+    <div class="stat-card accent">
+      <span class="stat-label" title="最近一次调用送进模型的上下文大小">上下文</span>
+      <span class="stat-value" id="statCtx">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-label" title="本次生成速度（tokens/秒）">速度</span>
+      <span class="stat-value" id="statSpeed">—</span>
+    </div>
+
+    <!-- Manager：流程之外的一台状态机 + 随时可问的进程入口。
+         与对话视图、任务视图都无关：任务在跑、挂在检查点上、已经结束，都能打开问一句
+         「现在到哪一步了」。它只读服务端的状态机快照，不改任务、不发任务事件。 -->
+    <button id="managerFab" class="manager-fab" type="button"
+            title="Manager：随时问当前进程进展到哪个阶段"
+            aria-expanded="false" aria-controls="managerPanel">
+      <svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-clipboard"></use></svg>
+      <span class="manager-fab-label">Manager</span>
+      <span id="managerPhaseChip" class="manager-chip idle">未启动</span>
+    </button>
+  </header>
+
+  <section class="chat-scroll" id="chatScroll">
+    <div class="chat-inner" id="chatInner">
+      <!-- 首屏欢迎：与 app.js 的 welcomeHTML() 同一份结构 -->
+      <div class="welcome" id="welcomeBlock">
+        <div class="welcome-badge" aria-hidden="true"><img src="/umi-logo-orbit-refined.png" width="44" height="44" alt="" /></div>
+        <h2>UMI Work</h2>
+        <p>通用工作助手：CAD 绘图与图纸分析、文件生成、跨会话长期记忆。</p>
+        <div class="welcome-hints" role="group" aria-label="示例指令">
+          <button class="welcome-chip" type="button" data-prompt="记住：我的猫叫年糕"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-bulb"></use></svg> 记住：我的猫叫年糕</button>
+          <button class="welcome-chip" type="button" data-prompt="画一个纸风车，保存到output.dxf"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-pen"></use></svg> 画一个纸风车，保存到output.dxf</button>
+          <button class="welcome-chip" type="button" data-prompt="写一个会跳的球的动画 HTML 页面"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-globe"></use></svg> 写一个会跳的球的动画 HTML 页面</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <button id="scrollBottomBtn" class="scroll-bottom-btn hidden" type="button"
+          aria-label="回到最新消息" title="回到最新消息"><svg class="ui-ico" width="16" height="16" aria-hidden="true"><use href="#i-arrow-down"></use></svg></button>
+
+  <!-- 命令行：硬编码程序（生成链 / 工具链脚本）的实时输出。
+       与对话列互斥显示（.main.console-on 的时候换出这一块），所以"换出命令行"就是
+       一次 class 切换，对话 DOM 不销毁、滚动位置不丢。 -->
+  <section id="taskConsole" class="task-console hidden" role="log" aria-live="polite"
+           aria-label="命令行输出">
+    <div class="console-head">
+      <span class="console-title" aria-hidden="true"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-monitor"></use></svg></span>
+      <span class="console-cmd" id="consoleCmd">—</span>
+      <span class="console-state" id="consoleState" aria-live="polite"></span>
+      <span class="console-actions">
+        <button class="console-btn" id="consoleFollowBtn" type="button"
+                aria-pressed="true" title="自动滚到最新一行"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-arrow-down"></use></svg> 跟随</button>
+        <button class="console-btn" id="consoleCopyBtn" type="button" title="复制全部输出">复制</button>
+        <button class="console-btn" id="consoleSaveBtn" type="button" title="下载为 .log 文件">下载</button>
+        <button class="console-btn console-back" id="consoleCloseBtn" type="button"
+                title="收起命令行，回到任务视图"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-chev-left"></use></svg> 回到任务</button>
+      </span>
+    </div>
+    <pre class="console-body" id="consoleBody" tabindex="0" aria-label="程序输出"></pre>
+    <div class="console-foot" id="consoleFoot"></div>
+  </section>
+
+  <div id="attachPreview" class="attach-preview hidden" aria-live="polite">
+    <div id="attachItems" class="attach-items"></div>
+  </div>
+
+  <div id="readonlyBar" class="readonly-bar hidden">
+    <span class="readonly-text" id="readonlyText">只读记录：参数与产物可查看、可下载。</span>
+    <button id="readonlyNewTaskBtn" class="readonly-btn" type="button">＋ 新任务</button>
+  </div>
+
+  <div id="zwcadSelectionBar" class="zwcad-selection-bar hidden">
+    <button id="zwcadPickBtn" class="zwcad-pick-btn" type="button"
+            title="在 ZWCAD 里框选图元，按回车确认后再点这里" aria-label="框选图元"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-pin"></use></svg></button>
+    <span id="zwcadSelectionText" class="zwcad-selection-text">未选择图元</span>
+    <button id="zwcadClearSelectionBtn" class="zwcad-clear-btn hidden"
+            type="button" title="清除当前选区" aria-label="清除选区"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+
+  <!-- 命令行入口（浮动）：任务头的那个会随对话一起滚走，程序跑几分钟时用户
+       根本找不到它。这个小胶囊固定在中间列右下角，一进任务视图就在，
+       有输出/在跑时变成"实时"态。 -->
+  <button id="consoleFab" class="console-fab hidden" type="button"
+          title="换出命令行，看这一步外部程序的实时输出"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-monitor"></use></svg> 命令行</button>
+
+  <footer class="input-bar" id="inputBar">
+    <!-- 任务提问卡（选项类检查点）占这里：紧贴输入框上方的一张小卡，
+         不是盖住整屏的弹窗。见 app.js 的 renderTaskQuestionCard。 -->
+    <div id="taskQuestionHost" class="task-qcard-host hidden"></div>
+    <div class="input-shell">
+      <button id="attachBtn" class="attach-btn" type="button" title="上传图片 / DXF（可多选）" aria-label="上传附件"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-clip"></use></svg></button>
+      <textarea id="msgInput" rows="1" autocomplete="off" aria-label="给 Agent 的消息"
+                placeholder="描述你的任务…（Enter 发送，Shift+Enter 换行，可粘贴图片）"></textarea>
+      <button id="sendBtn" class="send-btn idle" type="button">发送</button>
+      <button id="stopBtn" class="stop-btn hidden" type="button" aria-label="停止生成"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-stop"></use></svg> 停止</button>
+    </div>
+  </footer>
+
+  <input type="file" id="fileInput" class="hidden-file" accept=".png,.jpg,.jpeg,.gif,.webp,.bmp,.dxf,.txt,.csv,.py,.igs,.iges" multiple />
+</main>
+
+<!-- 任务清单：仅任务会话显示。一行一个预设步骤标题，标题下面是本步骤的产物（外加参数表单入口）；
+     过程日志与需要你回答的地方都在中间列。 -->
+<aside class="task-rail hidden" id="taskRail">
+  <div class="rail-head">
+    <span class="rail-dot idle" id="railDot" aria-hidden="true"></span>
+    <span class="rail-title" id="railTitle">任务</span>
+    <span class="rail-state" id="railState" aria-live="polite">—</span>
+    <button id="railToggleBtn" class="rail-toggle" type="button"
+            title="收起 / 展开过程栏" aria-label="收起或展开过程栏"><svg class="ui-ico" width="16" height="16" aria-hidden="true"><use href="#i-chev-right"></use></svg></button>
+  </div>
+  <div class="rail-log" id="taskLog" role="log"></div>
+  <div class="rail-usage" id="railUsage"></div>
+</aside>
+
+<div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal-card">
+    <div class="modal-header">
+      <h2 id="settingsModalTitle">设置</h2>
+      <button id="settingsCloseBtn" class="modal-close" type="button" title="关闭" aria-label="关闭"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="settings-body">
+      <nav class="settings-nav" role="tablist" aria-label="设置分类">
+        <button class="settings-nav-item active" data-tab="llm" type="button"
+                role="tab" aria-selected="true" aria-controls="settingsPanelLlm">LLM API</button>
+        <button class="settings-nav-item" data-tab="multiLlm" type="button"
+                role="tab" aria-selected="false" aria-controls="settingsPanelMultiLlm">多 LLM API</button>
+        <button class="settings-nav-item" data-tab="memory" type="button"
+                role="tab" aria-selected="false" aria-controls="settingsPanelMemory">长期记忆</button>
+        <button class="settings-nav-item" data-tab="skills" type="button"
+                role="tab" aria-selected="false" aria-controls="settingsPanelSkills">技能目录</button>
+        <button class="settings-nav-item" data-tab="nouns" type="button"
+                role="tab" aria-selected="false" aria-controls="settingsPanelNouns">名词领域</button>
+      </nav>
+      <div class="settings-content">
+        <div class="settings-panel" data-panel="llm" id="settingsPanelLlm" role="tabpanel">
+          <form id="llmSettingsForm" class="llm-settings-form" autocomplete="off">
+            <div class="llm-field">
+              <label class="llm-label" for="llmBaseInput">Base URL <span class="llm-hint-inline">OpenAI 兼容地址</span></label>
+              <input class="llm-input" id="llmBaseInput" type="text" placeholder="留空 = 生效默认" spellcheck="false" />
+            </div>
+            <div class="llm-field">
+              <label class="llm-label" for="llmModelInput">Model <span class="llm-hint-inline">独立下拉选择，也可手输</span></label>
+              <div class="llm-model-row">
+                <input class="llm-input" id="llmModelInput" type="text"
+                       placeholder="留空 = 用生效默认" spellcheck="false" autocomplete="off" />
+                <select class="llm-model-pick" id="llmModelList" title="从已加载的模型清单中选择">
+                  <option value="">选模型</option>
+                </select>
+                <button class="llm-model-load-btn" id="llmModelLoadBtn" type="button"
+                        title="从当前 Base URL 拉取可用模型清单">获取可用模型</button>
+              </div>
+            </div>
+            <div class="llm-field">
+              <label class="llm-label" for="llmKeyInput">API Key <span class="llm-hint-inline">本地服务可留空</span></label>
+              <div class="llm-key-row">
+                <input class="llm-input masked-key" id="llmKeyInput" type="text" placeholder="留空 = 不校验 key" spellcheck="false" autocomplete="off" />
+                <button class="llm-key-toggle" id="llmKeyToggleBtn" type="button" aria-label="显示/隐藏 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+                <button class="llm-key-toggle llm-key-clear" id="llmKeyClearBtn" type="button"
+                        title="保存时清空已存的 Key（回到不校验 key）" aria-label="清空 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eraser"></use></svg></button>
+              </div>
+            </div>
+            <div class="llm-field-row">
+              <div class="llm-field">
+                <label class="llm-label" for="llmTempInput">Temperature</label>
+                <input class="llm-input" id="llmTempInput" type="number" min="0" max="2" step="0.1" />
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llmMaxTokInput">Max Tokens</label>
+                <input class="llm-input" id="llmMaxTokInput" type="number" min="0" step="1" placeholder="0 = 不限" />
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llmTimeoutInput">超时（秒）</label>
+                <input class="llm-input" id="llmTimeoutInput" type="number" min="1" max="3600" step="1" />
+              </div>
+            </div>
+            <div class="llm-field">
+              <label class="llm-check" for="llmUsageCheck">
+                <input class="llm-checkbox" id="llmUsageCheck" type="checkbox" />
+                <span>流式回传 usage <span class="llm-hint-inline">开启才能统计真实输入 tokens</span></span>
+              </label>
+            </div>
+            <div class="llm-field">
+              <label class="llm-check" for="llmThinkingCheck">
+                <input class="llm-checkbox" id="llmThinkingCheck" type="checkbox" />
+                <span>让模型思考 <span class="llm-hint-inline">关掉＝不发推理（enable_thinking=false）：迭代更快更省 token</span></span>
+              </label>
+            </div>
+            <div class="llm-actions">
+              <button class="llm-btn llm-btn-test" id="llmTestBtn" type="button">测试连接</button>
+              <button class="llm-btn llm-btn-save" id="llmSaveBtn" type="button">保存</button>
+              <button class="llm-btn llm-btn-reset" id="llmResetBtn" type="button"
+                      title="把表单填成内置默认值（还需点保存才生效）">恢复默认</button>
+              <span class="llm-status" id="llmStatus" role="status" aria-live="polite"></span>
+            </div>
+            <div class="llm-effective" id="llmEffective" aria-label="当前生效配置"></div>
+          </form>
+        </div>
+        <div class="settings-panel hidden" data-panel="multiLlm" id="settingsPanelMultiLlm" role="tabpanel">
+          <form id="multiLlmForm" class="llm-settings-form" autocomplete="off">
+            <p class="llm-hint-inline" style="margin:0 0 10px">
+              任务模式（含迭代、分诊、各个 task）<b>只用这里的槽位</b>：节点没指定槽位的一律走
+              LLM1，所以改 LLM1 就等于换任务模型。对话模式仍用上面的「主模型」，两者互不影响。
+              槽位没填全时任务会退到 LLM1；LLM1 也空则任务直接报「请先配置多 LLM」，不会偷偷借主模型。
+            </p>
+            <fieldset class="multi-llm-role">
+              <legend>LLM1</legend>
+              <div class="llm-field">
+                <label class="llm-label" for="llm1BaseInput">Base URL</label>
+                <input class="llm-input" id="llm1BaseInput" type="text" placeholder="http://…/v1" spellcheck="false" />
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llm1ModelInput">Model</label>
+                <div class="llm-model-row">
+                  <input class="llm-input" id="llm1ModelInput" type="text" placeholder="模型名称" spellcheck="false" autocomplete="off" />
+                  <select class="llm-model-pick" id="llm1ModelList"><option value="">选模型</option></select>
+                  <button class="llm-model-load-btn" id="llm1ModelLoadBtn" type="button">获取可用模型</button>
+                </div>
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llm1KeyInput">API Key</label>
+                <div class="llm-key-row">
+                  <input class="llm-input masked-key" id="llm1KeyInput" type="text" placeholder="留空 = 用主配置" spellcheck="false" autocomplete="off" />
+                  <button class="llm-key-toggle" id="llm1KeyToggleBtn" type="button" aria-label="显示/隐藏 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+                  <button class="llm-key-toggle llm-key-clear" id="llm1KeyClearBtn" type="button" aria-label="清空 LLM1 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eraser"></use></svg></button>
+                </div>
+              </div>
+              <div class="llm-actions">
+                <button class="llm-btn llm-btn-test" id="llm1TestBtn" type="button">测试 LLM1</button>
+                <span class="llm-status" id="llm1Status" role="status" aria-live="polite"></span>
+              </div>
+            </fieldset>
+            <fieldset class="multi-llm-role">
+              <legend>LLM2</legend>
+              <div class="llm-field">
+                <label class="llm-label" for="llm2BaseInput">Base URL</label>
+                <input class="llm-input" id="llm2BaseInput" type="text" placeholder="http://…/v1" spellcheck="false" />
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llm2ModelInput">Model</label>
+                <div class="llm-model-row">
+                  <input class="llm-input" id="llm2ModelInput" type="text" placeholder="模型名称" spellcheck="false" autocomplete="off" />
+                  <select class="llm-model-pick" id="llm2ModelList"><option value="">选模型</option></select>
+                  <button class="llm-model-load-btn" id="llm2ModelLoadBtn" type="button">获取可用模型</button>
+                </div>
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llm2KeyInput">API Key</label>
+                <div class="llm-key-row">
+                  <input class="llm-input masked-key" id="llm2KeyInput" type="text" placeholder="留空 = 用主配置" spellcheck="false" autocomplete="off" />
+                  <button class="llm-key-toggle" id="llm2KeyToggleBtn" type="button" aria-label="显示/隐藏 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+                  <button class="llm-key-toggle llm-key-clear" id="llm2KeyClearBtn" type="button" aria-label="清空 LLM2 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eraser"></use></svg></button>
+                </div>
+              </div>
+              <div class="llm-actions">
+                <button class="llm-btn llm-btn-test" id="llm2TestBtn" type="button">测试 LLM2</button>
+                <span class="llm-status" id="llm2Status" role="status" aria-live="polite"></span>
+              </div>
+            </fieldset>
+            <fieldset class="multi-llm-role">
+              <legend>LLM3</legend>
+              <div class="llm-field">
+                <label class="llm-label" for="llm3BaseInput">Base URL</label>
+                <input class="llm-input" id="llm3BaseInput" type="text" placeholder="http://…/v1" spellcheck="false" />
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llm3ModelInput">Model</label>
+                <div class="llm-model-row">
+                  <input class="llm-input" id="llm3ModelInput" type="text" placeholder="模型名称" spellcheck="false" autocomplete="off" />
+                  <select class="llm-model-pick" id="llm3ModelList"><option value="">选模型</option></select>
+                  <button class="llm-model-load-btn" id="llm3ModelLoadBtn" type="button">获取可用模型</button>
+                </div>
+              </div>
+              <div class="llm-field">
+                <label class="llm-label" for="llm3KeyInput">API Key</label>
+                <div class="llm-key-row">
+                  <input class="llm-input masked-key" id="llm3KeyInput" type="text" placeholder="留空 = 用主配置" spellcheck="false" autocomplete="off" />
+                  <button class="llm-key-toggle" id="llm3KeyToggleBtn" type="button" aria-label="显示/隐藏 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+                  <button class="llm-key-toggle llm-key-clear" id="llm3KeyClearBtn" type="button" aria-label="清空 LLM3 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eraser"></use></svg></button>
+                </div>
+              </div>
+              <div class="llm-actions">
+                <button class="llm-btn llm-btn-test" id="llm3TestBtn" type="button">测试 LLM3</button>
+                <span class="llm-status" id="llm3Status" role="status" aria-live="polite"></span>
+              </div>
+            </fieldset>
+            <div class="llm-actions">
+              <button class="llm-btn llm-btn-save" id="multiLlmSaveBtn" type="button">保存</button>
+              <button class="llm-btn llm-btn-reset" id="multiLlmResetBtn" type="button"
+                      title="把三个槽位清空：任务节点随后改用 LLM1（对话链路本来就只用主模型）">清空槽位</button>
+              <span class="llm-status" id="multiLlmStatus" role="status" aria-live="polite"></span>
+            </div>
+            <div class="llm-effective" id="multiLlmEffective" aria-label="当前生效配置"></div>
+          </form>
+        </div>
+        <div class="settings-panel hidden" data-panel="memory" id="settingsPanelMemory" role="tabpanel">
+          <form id="memorySettingsForm" class="llm-settings-form" autocomplete="off">
+            <p class="llm-hint">长期记忆向量化端点（OpenAI 兼容 /v1/embeddings）。留空 = 生效默认。</p>
+            <div class="llm-field">
+              <label class="llm-label" for="embBaseInput">Embedding Base URL <span class="llm-hint-inline">OpenAI 兼容地址</span></label>
+              <input class="llm-input" id="embBaseInput" type="text" placeholder="留空 = 生效默认" spellcheck="false" />
+            </div>
+            <div class="llm-field">
+              <label class="llm-label" for="embModelInput">Embedding Model <span class="llm-hint-inline">向量模型名</span></label>
+              <input class="llm-input" id="embModelInput" type="text" placeholder="留空 = 用生效默认" spellcheck="false" />
+            </div>
+            <div class="llm-field">
+              <label class="llm-label" for="embKeyInput">API Key <span class="llm-hint-inline">本地服务可留空</span></label>
+              <div class="llm-key-row">
+                <input class="llm-input masked-key" id="embKeyInput" type="text" placeholder="留空 = 不校验 key" spellcheck="false" autocomplete="off" />
+                <button class="llm-key-toggle" id="embKeyToggleBtn" type="button" aria-label="显示/隐藏 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eye"></use></svg></button>
+                <button class="llm-key-toggle llm-key-clear" id="embKeyClearBtn" type="button"
+                        title="保存时清空已存的 Key（回到不校验 key）" aria-label="清空 Key"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-eraser"></use></svg></button>
+              </div>
+            </div>
+            <div class="llm-actions">
+              <button class="llm-btn llm-btn-save" id="embSaveBtn" type="button">保存</button>
+              <span class="llm-status" id="embStatus" role="status" aria-live="polite"></span>
+            </div>
+            <div class="llm-effective" id="embEffective" aria-label="当前生效配置"></div>
+          </form>
+        </div>
+        <div class="settings-panel hidden" data-panel="skills" id="settingsPanelSkills" role="tabpanel">
+          <p class="catalog-hint">skills/ 目录，一个 .md 一个技能，新会话生效。</p>
+          <ul id="skillList" class="catalog-list"><li class="muted">加载中…</li></ul>
+        </div>
+        <div class="settings-panel hidden" data-panel="nouns" id="settingsPanelNouns" role="tabpanel">
+          <p class="catalog-hint">nouns/ 目录，一个 .md 一个领域，新会话生效。</p>
+          <ul id="nounList" class="catalog-list"><li class="muted">加载中…</li></ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 任务输入弹窗：表单独立成窗，不受主对话列宽度限制 -->
+<div id="taskInputModal" class="modal task-input-modal hidden" role="dialog" aria-modal="true" aria-labelledby="taskInputModalTitle">
+  <div class="modal-card task-input-card">
+    <div class="modal-header">
+      <h2 id="taskInputModalTitle">填写任务参数</h2>
+      <button id="taskInputCloseBtn" class="modal-close" type="button" title="关闭（不提交，任务继续等你填写）" aria-label="关闭（不提交）"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="task-input-prompt md-content" id="taskInputPrompt"></div>
+    <div class="task-input-form" id="taskInputForm"></div>
+    <div class="task-input-actions">
+      <button id="taskInputSubmitBtn" class="task-form-submit" type="button">提交参数</button>
+      <button id="taskInputStopBtn" class="task-form-stop hidden" type="button"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-stop"></use></svg> 停止这次运行</button>
+      <span class="task-form-note">留空的字段使用默认值；关掉窗口不提交，任务继续等你填</span>
+    </div>
+  </div>
+</div>
+
+<!-- 任务选择弹窗 -->
+<div id="taskModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="taskModalTitle">
+  <div class="modal-card task-modal-card">
+    <div class="modal-header">
+      <h2 id="taskModalTitle">选择任务类型</h2>
+      <button id="taskModalCloseBtn" class="modal-close" type="button" title="关闭" aria-label="关闭"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="task-list" id="taskList">
+      <div class="task-empty muted">加载中…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ZWCAD 实时联动：发现文档 → 勾选（最多 3 个）→ 绑定到当前会话 -->
+<div id="zwcadModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="zwcadModalTitle">
+  <div class="modal-card zwcad-modal-card">
+    <div class="modal-header">
+      <h2 id="zwcadModalTitle">ZWCAD 实时联动</h2>
+      <button id="zwcadCloseBtn" class="modal-close" type="button" title="关闭" aria-label="关闭"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    </div>
+    <div class="zwcad-body">
+      <div id="zwcadStatus" class="zwcad-status" aria-live="polite">正在检测 ZWCAD…</div>
+      <div id="zwcadDocs" class="zwcad-docs"></div>
+    </div>
+    <div class="zwcad-footer">
+      <span id="zwcadHint" class="zwcad-hint">最多绑定 3 个文档</span>
+      <span class="zwcad-actions">
+        <button id="zwcadRefreshBtn" class="zwcad-ghost-btn" type="button">刷新</button>
+        <button id="zwcadUnbindBtn" class="zwcad-ghost-btn" type="button">全部解绑</button>
+        <button id="zwcadApplyBtn" class="zwcad-primary-btn" type="button">绑定所选</button>
+      </span>
+    </div>
+  </div>
+</div>
+
+<div id="imageLightbox" class="image-lightbox hidden" role="dialog" aria-modal="true" aria-label="图片预览">
+  <div class="lightbox-toolbar">
+    <a id="lightboxDownload" class="lightbox-btn" href="#" download aria-disabled="true"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-download"></use></svg> 下载</a>
+    <button id="lightboxClose" class="lightbox-btn" type="button"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-x"></use></svg> 关闭</button>
+  </div>
+  <img id="lightboxImg" alt="" />
+</div>
+
+<aside id="managerPanel" class="manager-panel hidden" aria-label="Manager">
+  <div class="manager-head">
+    <span class="manager-title"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-clipboard"></use></svg> Manager</span>
+    <span id="managerRelayLamp" class="manager-lamp" title="此刻不在迭代循环里，转述送不进去">
+      <i class="manager-lamp-dot" aria-hidden="true"></i>
+      <span id="managerRelayText">未在迭代</span>
+    </span>
+    <button id="managerCloseBtn" class="manager-close" type="button" title="关闭" aria-label="关闭"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-x"></use></svg></button>
+  </div>
+  <div class="manager-log" id="managerLog" role="log" aria-live="polite"></div>
+  <div class="manager-input-row">
+    <input id="managerInput" class="manager-input" type="text" autocomplete="off"
+           placeholder="问一句：现在到哪一步了？" aria-label="问 Manager" />
+    <button id="managerSendBtn" class="manager-send" type="button">问</button>
+  </div>
+</aside>
+
+<script src="/markdown.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

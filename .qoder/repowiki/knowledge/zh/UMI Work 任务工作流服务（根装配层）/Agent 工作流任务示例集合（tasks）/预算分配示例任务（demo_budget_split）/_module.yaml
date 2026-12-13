@@ -1,0 +1,28 @@
+schema_version: 1
+module_path: tasks/demo_budget_split
+title: 预算分配示例任务（demo_budget_split）
+scope:
+    - tasks/demo_budget_split/
+source_files: []
+depends_on: []
+related_to: []
+similar_to:
+    - path: tasks/demo_hello_gate
+      reason: 二者均为基于 `task.yaml`+`flow/<n>_x/` 约定的 FlowAgent 示例任务，但前者演示带人参与的多步交互，后者演示流式 Agent + 门控验收，业务目的不同而结构相同。
+kk_module_id: 81b18b6b-e4f4-456d-beb1-f81a78acecee
+kk_cards:
+    architecture_design:
+        id: a949c94d-a8fa-4e42-9a73-4f450221cfe3
+        title: 预算分配示例任务（demo_budget_split）
+    coding_conventions:
+        id: 2e741253-086f-400a-a3af-bd36b1a25c0b
+        title: 预算分配示例任务（demo_budget_split）
+    overview:
+        id: d7598e12-39b9-497e-a1ce-0ad4cc11e4ef
+        title: 预算分配示例任务（demo_budget_split）
+    tech_stack:
+        id: bdcd11f4-0a6f-4087-9fdf-251d7a7126d0
+        title: 预算分配示例任务（demo_budget_split）
+    unique_setup_and_commands:
+        id: 8cf3518b-afa7-480b-a54f-9b96e9924b17
+        title: 预算分配示例任务（demo_budget_split）

@@ -1,0 +1,11 @@
+# 全仓统一 LF：入库时规范化，检出时也不加 CR。
+#
+# 为什么不让各平台自己决定（`text=auto` 不带 eol）：本仓库有一批**按文本对齐**的守门 ——
+# `devtools/stub_inventory.py` / `frontend_inventory.py` 生成的清单要用 `--check` 比对、
+# `devtools/frontend_slice.py` 按 `[X-BEGIN]…[X-END]` 抽片段喂给 node。行尾在检出时漂成
+# CRLF，这些工具读到的行内容就多一个 \r，症状是"清单过期"或"抽不到片段"，而不是"行尾错了"。
+#
+# 二进制资产不做任何转换（目前只有 static/icons/ 下的 PNG；text=auto 会自动识别，
+# 这里显式点名，免得以后有人改动检测规则时把它当文本处理）。
+* text=auto eol=lf
+*.png binary

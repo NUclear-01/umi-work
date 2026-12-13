@@ -1,0 +1,56 @@
+{
+  "_说明": "配置模板（这个文件进版本库）。真地址 / 真密钥 / 别人机器上的绝对路径一律不要写在这里 —— 写进 settings.local.json（已进 .gitignore）。生效口径 = 本文件 ⊕ settings.local.json，后者赢；写永远只写本机覆盖，模板不被设置界面写脏。",
+  "llm": {
+    "_说明": "主模型。留空则依次退回环境变量 CAD_LLM_* / OPENAI_* / 内置默认。",
+    "base_url": "http://127.0.0.1:8000/v1",
+    "model": "",
+    "api_key": "",
+    "temperature": 0.6,
+    "max_tokens": 0,
+    "timeout": 300,
+    "stream_usage": true,
+    "thinking": true
+  },
+  "multi_llm": {
+    "_说明": "三个通用槽位（llm1 / llm2 / llm3），各一份 base_url / model / api_key。留空 = 用主模型的值补齐；某个任务拿它当 actor / critic 由任务自己定。",
+    "llm1": {
+      "base_url": "",
+      "model": "",
+      "api_key": ""
+    },
+    "llm2": {
+      "base_url": "",
+      "model": "",
+      "api_key": ""
+    },
+    "llm3": {
+      "base_url": "",
+      "model": "",
+      "api_key": ""
+    }
+  },
+  "memory": {
+    "_说明": "长期记忆的 embedding 端点（OpenAI 兼容 /v1/embeddings）。",
+    "base_url": "http://127.0.0.1:1234/v1",
+    "model": "",
+    "api_key": ""
+  },
+  "task": {
+    "_说明": "任务工具链的运行参数；改完重启后端生效。",
+    "cpu_workers": 0,
+    "_cpu_workers": "并行进程数。0 = 按工具自身默认（逻辑核/2）；填 6 就是 6 个进程"
+  },
+  "pythons": {},
+  "python_packages": {},
+  "agent_tokens": {
+    "_说明": "外部 agent 接入层的两把 token。留空；真值写 agent_tokens.json（已进 .gitignore）或环境变量 CAD_AGENT_READ_TOKEN / CAD_AGENT_ACT_TOKEN。",
+    "read": "",
+    "act": ""
+  },
+  "agent_upload_roots": [],
+  "agent_mcp_allowed_hosts": [],
+  "_说明_pythons": "工具链解释器槽位：{\"槽位名\": \"…/python.exe\"}。默认槽位名是 occ（对应历史键 python_occ）。绝对路径只写本机覆盖文件。",
+  "_说明_python_packages": "具名槽位该有哪些包：{\"槽位名\": [\"包名\", …]}。默认 occ 槽固定要求 pythonocc / ezdxf / shapely / rtree / numpy。",
+  "_说明_agent_upload_roots": "允许 upload 接口按 path 搬运的目录白名单。**留空 = 这条路关闭**：按 path 上传一律 403（b64 上传不受影响）。要让服务端本机的 agent 走 path，就把目录列在这里（写进 settings.local.json）。",
+  "_说明_agent_mcp_allowed_hosts": "MCP 的 Host 头白名单。跨机接入要加 \"<你的IP>:*\"，否则 MCP 会以 421 Invalid Host header 拒掉。留空 = 只放行 localhost。"
+}

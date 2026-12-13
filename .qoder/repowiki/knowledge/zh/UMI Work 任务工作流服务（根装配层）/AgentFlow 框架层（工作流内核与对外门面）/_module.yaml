@@ -1,0 +1,24 @@
+schema_version: 1
+module_path: framework
+title: AgentFlow 框架层（工作流内核与对外门面）
+scope:
+    - framework/
+source_files: []
+depends_on: []
+related_to:
+    - path: tests
+      reason: tests 套件覆盖内核时序与流程 YAML 规范，断言 framework 层 FlowAgent 引擎与数据总线行为，构成测试→框架的内核校验链路。
+kk_module_id: 897b9278-1f60-4c84-9bc4-e11946082b7a
+kk_cards:
+    architecture_design:
+        id: b4c3717f-afda-4be9-bbfc-379f181d817c
+        title: AgentFlow 框架层（工作流内核与对外门面）
+    coding_conventions:
+        id: 31335d28-3023-46b5-8103-929bfb7bcb3b
+        title: AgentFlow 框架层（工作流内核与对外门面）
+    overview:
+        id: 4e8f648a-6a41-4075-99ac-8dff6e361806
+        title: AgentFlow 框架层（工作流内核与对外门面）
+    tech_stack:
+        id: 0d9bccca-1b99-485c-bf33-d61a62bc7318
+        title: AgentFlow 框架层（工作流内核与对外门面）

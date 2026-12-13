@@ -1,0 +1,86 @@
+# 示例流程二：**表单 → 人在环 → 容错 → 交付**。
+#
+# 与 `demo_hello_gate`（agent 迭代范式）互补：这份演示的全是"流程怎么跟人和外部程序打交道"
+# 那一半声明面。六个步骤各带一条**独立的**特性，抄哪一条都自足：
+#
+#   ① 多页表单收输入            → `form.py` 的宿主契约、`multi_guide`
+#   ② 可选的换算表              → `default:`（失败写兜底值，继续跑）
+#   ③ 外部脚本算分配            → `console: true` + `io.program` + `retry`
+#   ④ agent 听人的意见          → agent 步 + 三种问法（choice / ask_number / ask_form）
+#   ⑤ 收产物出交付              → `io.collect_products` + 必出/optional 两种产物声明
+#   ⑥ 归档（可能失败）          → `optional: true`（失败不拦后续）
+#
+# 排障时想偷懒把 `sees` 写成 `all`？框架支持（`sees: all` = 递全部、逐值截断），
+# 但**示例故意不这么写**：全量注入会把上下文吃光，模型反而不看重点。
+# 真实任务请像 ④ 这样点名。
+
+name: 示例 · 预算分配（表单 / 人在环 / 容错）
+description: 多页表单 → 可选换算表（default）→ 外部脚本（console+retry）→ agent 人在环 → 出交付 → 归档（optional）
+
+steps:
+  - name: 收输入
+    type: code
+    folder: 1_input
+    delivers: [total, weights, min_share]
+    deliverables:
+      - {file: budget_config.py, label: 分配输入（表单生成，可下载复跑）}
+
+  - name: 读换算表（可选）
+    type: code
+    folder: 2_rates
+    needs: [total]
+    delivers: [rates]
+    # `default` —— 这一步失败**不拦流程**：把这里写的值并进运行态，播一条 ⚠️ 继续走。
+    # 适合"没有它也能干，只是少一项加工"的可选输入。换算表就是这种：
+    # 没有就按原值分配，有就顺手把金额换算一遍。
+    default: {rates: {}}
+    note: 会话 uploads/ 里放一份 rates.csv 就会生效，没有就用空表继续
+
+  - name: 算分配
+    type: code
+    folder: 3_allocate
+    needs: [total, weights, min_share]
+    delivers: [alloc]
+    retry: 1                     # 抛异常才重试（外部脚本偶发失败；不是"再问模型一次"）
+    console: true                # 前端出现命令行入口，脚本的 stdout 实时进去
+    note: 分配由脚本算（纯算术，秒级）；真实任务里这里可能跑几分钟
+
+  - name: 听人的意见
+    type: agent
+    folder: 4_adjust
+    needs: [alloc, total]
+    sees: [alloc, total, min_share]        # 点名，不用 all（理由见文件头）
+    delivers: [change]
+    contract: 4_adjust/contract.py:RECORD
+    stop_when: 4_adjust/tool/stop.py:submitted
+    model:
+      name: 预算裁定
+      scope: LLM1
+      temperature: 0.1
+      max_tokens: 4096
+      max_rounds: 6
+      max_attempts: 1
+      episodes: 1                # 这一步不迭代：听懂 → 交一版改动 → 收
+      writes: change
+      timeout: 300.0
+      stream: true
+
+  - name: 出交付
+    type: code
+    folder: 5_publish
+    needs: [alloc, change, total, rates]
+    delivers: [delivered, final]
+    deliverables:
+      - {file: alloc.csv, label: 分配结果（可导入 Excel）}
+      - {file: report.md, label: 交付说明}
+      # 未达标才有：与 `demo_hello_gate` 同一条纪律（optional 只认代码里的 io.deliver）
+      - {file: draft.csv, label: 未达标草稿, optional: true}
+
+  - name: 归档（可能失败）
+    type: code
+    folder: 6_archive
+    needs: [final, delivered]
+    delivers: [archived]
+    # `optional` —— 失败只播一条，不拦交付：归档系统不通不该让已经算好的方案作废。
+    # 与 `default` 的区别：default 会写一份兜底值进运行态；optional 什么都不写。
+    optional: true

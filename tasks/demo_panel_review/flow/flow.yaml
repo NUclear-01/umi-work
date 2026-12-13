@@ -1,0 +1,78 @@
+# 示例流程三：初稿 → **评审团（collab）** → 按**变体口径**放行。
+#
+# `type: collab` 的三条语义（`framework/kernel/collab.py`，这几条不能改）：
+#
+#   · 第 1 轮是基线，不算"无改进"；
+#   · 排名 = (硬约束过没过, 质量分, -违规条数) —— 硬约束优先于质量分；
+#   · 连续 `max_no_improvement` 轮无改进就停：最优已过硬约束记 `converged`，
+#     否则记 `no_improvement(N)`。**"到顶了"与"哑火了"必须能区分**。
+#
+# 两个刻意的写法：
+#   · 每个角色的结果靠**提交工具**交（`submit` 一给，框架就生成 `xxx_submit` 工具），
+#     不靠 prompt 铁律 —— 只回正文等于没交；
+#   · `gate` 是**确定性**的：分数由程序算，评审模型说什么都不能改分。
+#     闸门可以不给（纯 LLM 协作是合法用法），但给了就必须是唯一真值。
+
+name: 示例 · 评审团（collab 步 / variants）
+description: 程序出初稿 → 主笔与两位评审多轮互馈、确定性闸门打分、无改进即停 → 按变体口径决定放行并出评审报告
+
+steps:
+  - name: 出初稿
+    type: code
+    folder: 1_draft
+    delivers: [draft]
+    note: 初稿由程序生成（真实任务里这里是"上一轮留下的方案"或"规则拼的候选"）
+
+  - name: 评审团出方案
+    type: collab
+    folder: 2_panel
+    needs: [draft]
+    delivers: [panel]
+    collab:
+      goal: 给出一条巡检顺序，让三站之间的**换乘代价**最小，且必须覆盖全部站点、不许重复
+      rounds: 3
+      max_no_improvement: 1
+      gate: 2_panel/gate.py:score
+      stop: 2_panel/gate.py:stop
+      instruction: 2_panel/instruction.py:for_role
+      writes: panel
+      deliverable_role: 主笔           # 只有产出者的提交进 payload 并被闸门判
+      roles:
+        - name: 主笔
+          system_file: 2_panel/voices.py:WRITER
+          submit:
+            顺序:
+              type: array
+              items: {type: string}
+              description: 巡检顺序，例如 ["泵站","变电","码头"]
+            为什么: {type: string, description: 一句话说明这版比上一版好在哪}
+          scope: LLM1
+          temperature: 0.3
+          max_tokens: 1024
+          max_rounds: 3
+        - name: 安全评审
+          system_file: 2_panel/voices.py:SAFETY
+          submit:
+            通过: {type: string, description: "过 / 不过"}
+            意见: {type: string, description: 一条可执行的修改建议}
+          scope: LLM1
+          temperature: 0.1
+          max_tokens: 512
+          max_rounds: 2
+        - name: 成本评审
+          system_file: 2_panel/voices.py:COST
+          submit:
+            通过: {type: string, description: "过 / 不过"}
+            意见: {type: string, description: 指出代价最高的那一段}
+          scope: LLM1
+          temperature: 0.1
+          max_tokens: 512
+          max_rounds: 2
+
+  - name: 按口径放行
+    type: code
+    folder: 3_publish
+    needs: [panel]
+    delivers: [publish]
+    deliverables:
+      - {file: review.md, label: 评审报告}

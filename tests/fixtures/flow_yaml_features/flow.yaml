@@ -1,0 +1,62 @@
+# yaml 特性夹具：**flow_yaml 认识的每个键都用上一遍**。
+#
+# 它不是任务包（不在 tasks/ 下 ⇒ 不会被自动发现、不出现在前端），只给测试当夹具：
+#   tests/test_workflow_builds.py   断言这些键真的进到 Step / AgentSpec（不是落回默认值）
+#   tests/test_stop_when.py         断言 stop_when 被解析成 callable 并被 agent 循环消费
+#
+# 已知缺口（写在这里而不是藏在代码里）：
+#   · `type: collab` 没有解析分支 → CollabSpec 无法从 yaml 到达
+#   · 步骤级没有 teardown：收尾只有**流程级**一条（下面那个），需要"某步之后必做"
+#     目前只能在 code 步里自己 try/finally
+
+name: yaml 特性夹具
+description: code 步与 agent 步的全部声明面（顺序、数据键、可见性、产物、容错、模型参数、停止判据、生命周期钩子）
+
+teardown: 3_report/step.py:cleanup      # 跑完必调一次（含失败与中止）
+
+steps:
+  - name: 读入
+    type: code
+    folder: 1_code
+    delivers: [seed, note_text]
+    retry: 1
+    console: true
+    note: 这一步会跑一段外部程序（命令行面板）
+    deliverables:
+      - {file: seed.txt, label: 种子文件}
+      - {file: seed.bak, label: 上一版备份, optional: true}
+
+  - name: 判一判
+    type: agent
+    folder: 2_agent
+    needs: [seed]
+    sees: [seed, note_text]
+    delivers: [verdict]
+    contract: 2_agent/contract.py:RECORD
+    system: 2_agent/system.py:render_system
+    stop_when: 2_agent/tool/stop.py:verdict_clean
+    refresh: 2_agent/refresh.py:refresh  # 每轮开始前重算"该给模型看的事实"
+    model:
+      name: 判分
+      scope: LLM1
+      temperature: 0.0
+      max_tokens: 256
+      max_rounds: 7
+      max_attempts: 1
+      episodes: 2
+      # 事实刷新的两种口径之一（`episode` / `round`）；见 tests/test_refresh_every.py
+      refresh_every: round
+      timeout: 42.0
+      stream: false
+      writes: verdict_detail
+
+  - name: 出结论
+    type: code
+    folder: 3_report
+    needs: [verdict]
+    delivers: [report]
+    optional: true
+    default:                       # 这一步失败时写进运行态的兜底值（不再是"有字段无解析"）
+      report: {score: null, file: ""}
+    deliverables:
+      - {file: report.txt, label: 结论文本}

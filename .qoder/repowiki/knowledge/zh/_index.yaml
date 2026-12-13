@@ -1,0 +1,168 @@
+# 知识卡导出索引文件
+schema_version: 1
+locale: zh-CN
+commit: 3c52450ddf1f868320e3c99aaabfc7232a234cc6
+branch: main
+exported_at: "2026-12-12T16:44:02Z"
+modules:
+    application_server:
+        dir_name: 应用服务器与 Agent 运行时（FastAPI + LangGraph）
+        title: 应用服务器与 Agent 运行时（FastAPI + LangGraph）
+        scope:
+            - server.py
+            - action_agent.py
+            - tools.py
+            - llm_config.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: framework
+              reason: application_server 通过 framework.api 暴露的唯一公开接口调用 FlowAgent 工作流引擎来驱动 LangGraph Agent 执行循环，是运行时对框架内核的跨层调用。
+            - path: tests
+              reason: tests 套件覆盖 agent API，测试代码直接对 application_server 暴露的对话 API 发起 HTTP 调用进行端到端验证。
+            - path: frontend_static
+              reason: FastAPI 应用服务器以静态文件形式直接分发 frontend_static/ 目录下的单页 HTML、CSS、Markdown 渲染逻辑与图标 sprite，构成对话台前后端的前端↔后端关系。
+    devtools:
+        dir_name: 开发期诊断与脚手架脚本集
+        title: 开发期诊断与脚手架脚本集
+        scope:
+            - devtools/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    docs:
+        dir_name: 项目架构文档与生成式清单
+        title: 项目架构文档与生成式清单
+        scope:
+            - docs/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: devtools
+              reason: devtools/ 中的静态分析与生成脚本负责产出 docs/ 目录下存放的前端清单与桩类清单等交接文档，两者属于生成方→消费方的工具链链接。
+    external_agent_layer:
+        dir_name: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）
+        title: ZWCAD 外部 Agent 工具层（MCP Server + LangChain 桥接 + 长期记忆）
+        scope:
+            - mcp_tools.py
+            - zwcad_bridge.py
+            - zwcad_mcp_server.py
+            - memory_store.py
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: framework
+              reason: ZWCAD 外部 Agent 层的 MCP Server/LangChain 桥接通过 framework 的模型调用治理与步骤抽象（如 data bus / step）对接 FlowAgent 框架，实现对外部 Agent 的统一接入。
+            - path: frontend_static
+              reason: 外部 ZWCAD Agent 通过 MCP stdio 子进程或进程内 bridge 与前端对话台联动：前端会话由 application_server 调度，MCP Server 提供绘图/DXF 工具，二者在对话台 UI 中共同呈现输出，属于同一用户旅程中对前端展示端的间接配合。
+    framework:
+        dir_name: AgentFlow 框架层（工作流内核与对外门面）
+        title: AgentFlow 框架层（工作流内核与对外门面）
+        scope:
+            - framework/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to:
+            - path: tests
+              reason: tests 套件覆盖内核时序与流程 YAML 规范，断言 framework 层 FlowAgent 引擎与数据总线行为，构成测试→框架的内核校验链路。
+    frontend_static:
+        dir_name: UMI Work 对话台静态前端资源
+        title: UMI Work 对话台静态前端资源
+        scope:
+            - static/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    root:
+        dir_name: UMI Work 任务工作流服务（根装配层）
+        title: UMI Work 任务工作流服务（根装配层）
+        scope:
+            - README.md
+            - .gitignore
+            - .gitattributes
+            - requirements.txt
+            - server.py
+            - action_agent.py
+            - tools.py
+            - llm_config.py
+            - memory_store.py
+            - mcp_tools.py
+            - zwcad_bridge.py
+            - zwcad_mcp_server.py
+            - skills/
+            - nouns/
+            - settings.json
+        source_files: []
+        children:
+            - application_server
+            - devtools
+            - docs
+            - external_agent_layer
+            - framework
+            - frontend_static
+            - tasks
+            - tests
+        depends_on: []
+        related_to: []
+    tasks:
+        dir_name: Agent 工作流任务示例集合（tasks）
+        title: Agent 工作流任务示例集合（tasks）
+        scope:
+            - tasks/
+        source_files: []
+        children:
+            - tasks/demo_budget_split
+            - tasks/demo_hello_gate
+            - tasks/demo_panel_review
+        depends_on: []
+        related_to:
+            - path: framework
+              reason: tasks/ 下各任务的 task.yaml + flow/<n>_x/ 描述由 framework 层的 registry 自动发现并装配为 FlowAgent 工作流，形成任务声明 → 框架执行的契约关系。
+    tasks/demo_budget_split:
+        dir_name: 预算分配示例任务（demo_budget_split）
+        title: 预算分配示例任务（demo_budget_split）
+        scope:
+            - tasks/demo_budget_split/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+        similar_to:
+            - path: tasks/demo_hello_gate
+              reason: 二者均为基于 `task.yaml`+`flow/<n>_x/` 约定的 FlowAgent 示例任务，但前者演示带人参与的多步交互，后者演示流式 Agent + 门控验收，业务目的不同而结构相同。
+    tasks/demo_hello_gate:
+        dir_name: Hello Gate 示例任务（流式 Agent + 契约校验）
+        title: Hello Gate 示例任务（流式 Agent + 契约校验）
+        scope:
+            - tasks/demo_hello_gate/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+    tasks/demo_panel_review:
+        dir_name: 评审团演示任务（collab 步 + variants 多口径）
+        title: 评审团演示任务（collab 步 + variants 多口径）
+        scope:
+            - tasks/demo_panel_review/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
+        similar_to:
+            - path: tasks/demo_hello_gate
+              reason: 同属 tasks/ 下的 FlowAgent 示例任务模板，demo_panel_review 侧重多角色协作评审与 variants 口径，demo_hello_gate 侧重流式 Agent + gate 验收，结构相似用途各异。
+    tests:
+        dir_name: 端到端测试与分层守门套件
+        title: 端到端测试与分层守门套件
+        scope:
+            - tests/
+        source_files: []
+        children: []
+        depends_on: []
+        related_to: []
