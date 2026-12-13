@@ -1,7 +1,7 @@
 # 知识卡导出索引文件
 schema_version: 1
 locale: zh-CN
-commit: 3c52450ddf1f868320e3c99aaabfc7232a234cc6
+commit: d449a261ea57f986c54afd512569136fa2ce813c
 branch: main
 exported_at: "2026-12-12T16:44:02Z"
 modules:
