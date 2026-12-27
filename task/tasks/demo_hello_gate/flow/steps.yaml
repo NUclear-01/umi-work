@@ -1,0 +1,57 @@
+# -*- coding: utf-8 -*-
+# 示例 · 找一个数 —— **steps.yaml v2**（范式 / 数据流动 / SOP 与工具）
+#
+# 二次开发者在这个文件里只编辑三样东西：
+#   1. 每步用哪个**范式**（paradigm：code / agent / confirm / gated-loop / collab）；
+#   2. 步骤之间**数据怎么流**（needs / delivers）；
+#   3. 每步的 **SOP** 与它享有的**工具**（sop: / tools:）。
+#
+# 注意这里**没有** refresh / stop_when / progress / park 这些键：
+#   · 它们要么是范式的内部语义（轮次边界、空转提醒），要么是范式开出的**槽位**
+#     （`verifier` = 判、`stop` = 收手）。槽位填内容，不填机制。
+#
+# `spec: 2` 是声明格式版本：加载器只认自己那一版，不认识就报错，不静默忽略。
+
+spec: 2
+name: 示例 · 找一个数（迭代三件套）
+description: code 步 → gated-loop 步（契约 + 判别槽位 + 轮次预算）→ code 步（产物 + 容错），外加流程级收尾
+
+# 过渡键：资源收尾（P5b 由「端口生命周期」承担）。写了它，"这一步在收尾"在声明面上看得见。
+
+steps:
+  - id: 读入目标
+    paradigm: code
+    folder: 1_read
+    delivers: [target]
+    note: 从上游拿一个数（真实任务里通常是表单或上传件，这里就是一个常量）
+
+  - id: 模型找数
+    paradigm: gated-loop          # 判别门控迭代：框架在轮次边界调 verifier，stop 为真就收
+    folder: 2_agent
+    needs: [target]
+    # 模型可见范围（与 needs 解耦）：把判别器算出来的 verdict/checks 给它看，
+    # 否则它每轮只能凭自己已经掉出窗口的草稿回忆"我刚才交的是几、得了多少分"。
+    sees: [target, verdict, checks]
+    delivers: [decision, verdict]      # verdict 由 verifier 写：声明了就同样要真的写出来
+    contract: contract.py:RECORD
+    # ---- 两个槽位：判什么、什么时候收手（内容由任务给，时机由范式定）----
+    verifier: verifier.py:verify
+    stop: stop.py:stop
+    # ---- 范式的轮次/预算（不是流程结构）----
+    budget: {scope: LLM1, temperature: 0, max_rounds: 5, max_attempts: 1,
+             episodes: 3, timeout: 120.0, stream: true}
+    with:
+      writes: decision
+      progress: [try_x]            # 哪些工具算"提交了新事实"（空转判定的依据）
+      nudge_after: 1               # 连着几轮只读不交卷就提醒
+      refresh_every: round         # 每次工具往返后插一条"事实更新"（措辞在 verifier.py:note）
+
+  - id: 校验并出报告
+    paradigm: code
+    folder: 3_check
+    needs: [target, decision]
+    delivers: [report]
+    retry: 1                       # 抛异常才重试
+    artifacts:
+      - {file: report.txt, label: 校验报告}
+      - {file: draft.txt, label: 未达标草稿, optional: true}

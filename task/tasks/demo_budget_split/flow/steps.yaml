@@ -1,0 +1,69 @@
+# -*- coding: utf-8 -*-
+# 示例 · 预算分配 —— **steps.yaml v2**。
+#
+# 这份演示"流程怎么跟人和外部程序打交道"那一半声明面（六步各带一条独立特性）：
+#   § 多页表单收输入          → form.py 的宿主契约（code 范式，1_input）
+#   § 可选的换算表            → default:（失败写兜底值，继续跑）
+#   § 外部脚本算分配          → console: true（前端给命令行入口）+ retry
+#   § agent 听人的意见        → agent 范式 + stop 槽位（谁算"交卷了"）
+#   § 收产物出交付            → code 范式 + artifacts（必出/optional 两种声明）
+#   § 归档（可能失败）        → optional: true（失败不拦后续）
+
+spec: 2
+name: 示例 · 预算分配（表单 / 人在环 / 容错）
+description: 多页表单 → 可选换算表（default）→ 外部脚本（console+retry）→ agent 人在环 → 出交付 → 归档（optional）
+
+steps:
+  - id: 收输入
+    paradigm: code
+    folder: 1_input
+    delivers: [total, weights, min_share]
+    artifacts:
+      - {file: budget_config.py, label: 分配输入（表单生成，可下载复跑）}
+
+  - id: 读换算表（可选）
+    paradigm: code
+    folder: 2_rates
+    needs: [total]
+    delivers: [rates]
+    # `default` 是**声明**：这一步失败不拦流程，把兜底值并进运行态，播一条 ⚠️ 继续走。
+    default: {rates: {}}
+    note: 会话 uploads/ 里放一份 rates.csv 就会生效，没有就用空表继续
+
+  - id: 算分配
+    paradigm: code
+    folder: 3_allocate
+    needs: [total, weights, min_share]
+    delivers: [alloc]
+    retry: 1
+    console: true
+    note: 分配由脚本算（纯算术，秒级）；真实任务里这里可能跑几分钟
+
+  - id: 听人的意见
+    paradigm: agent                # 单模型工具循环（本步不迭代：听懂 → 交一版改动 → 收）
+    folder: 4_adjust
+    needs: [alloc, total]
+    sees: [alloc, total, min_share]
+    delivers: [change]
+    contract: contract.py:RECORD
+    stop: stop.py:stop     # 槽位：谁算"交卷了"
+    budget: {name: 预算裁定, scope: LLM1, temperature: 0.1, max_tokens: 4096,
+             max_rounds: 6, max_attempts: 1, episodes: 1, timeout: 300.0, stream: true}
+    with: {writes: change}
+
+  - id: 出交付
+    paradigm: code
+    folder: 5_publish
+    needs: [alloc, change, total, rates]
+    delivers: [delivered, final]
+    artifacts:
+      - {file: alloc.csv, label: 分配结果（可导入 Excel）}
+      - {file: report.md, label: 交付说明}
+      - {file: draft.csv, label: 未达标草稿, optional: true}
+
+  - id: 归档（可能失败）
+    paradigm: code
+    folder: 6_archive
+    needs: [final, delivered]
+    delivers: [archived]
+    optional: true                 # 失败只播一条，不拦交付
