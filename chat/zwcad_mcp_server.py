@@ -19,6 +19,8 @@ import json
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 try:
     from mcp.server.fastmcp import FastMCP
 except Exception as e:  # pragma: no cover
@@ -30,7 +32,7 @@ except Exception as e:  # pragma: no cover
     raise SystemExit(1)
 
 try:
-    import zwcad_bridge as bridge  # noqa: E402  同目录
+    from chat import zwcad_bridge as bridge  # noqa: E402
 except Exception as e:
     print(
         f"[zwcad_mcp_server] zwcad_bridge 加载失败，所有 ZWCAD 工具将不可用: {e}",

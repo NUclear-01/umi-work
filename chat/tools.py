@@ -9,9 +9,10 @@ import threading
 from pathlib import Path
 from langchain_core.tools import tool
 
-BASE_DIR = Path(__file__).parent
-_DEFAULT_UPLOADS_DIR = BASE_DIR / "uploads"
-_DEFAULT_OUTPUTS_DIR = BASE_DIR / "outputs"
+BASE_DIR = Path(__file__).resolve().parent
+_APP_ROOT = BASE_DIR.parent
+_DEFAULT_UPLOADS_DIR = _APP_ROOT / "data" / "uploads"
+_DEFAULT_OUTPUTS_DIR = _APP_ROOT / "data" / "outputs"
 _DEFAULT_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 _DEFAULT_OUTPUTS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -19,18 +20,21 @@ _current_session_dir = None
 # 任务可以与用户的其它请求并发运行（挂起中的任务在后台线程里等检查点），
 # 所以绘图工具必须按"当前线程"取目录，否则会写到别的会话里。
 _session_local = threading.local()
+_session_dir_var: contextvars.ContextVar = contextvars.ContextVar("session_dir", default=None)
 
 
 def bind_session_for_thread(session_dir):
-    """把调用线程绑定到某个会话目录（server 为任务线程/对话线程各自绑定）。"""
+    """把调用线程绑定到某个会话目录（ContextVar 保证线程池执行工具时也能拿到）。"""
     if session_dir is None:
         _session_local.dir = None
+        _session_dir_var.set(None)
         return
     d = Path(session_dir)
     d.mkdir(parents=True, exist_ok=True)
     (d / "uploads").mkdir(exist_ok=True)
     (d / "outputs").mkdir(exist_ok=True)
     _session_local.dir = d
+    _session_dir_var.set(d)
 
 
 def set_current_session(session_dir):
@@ -48,6 +52,9 @@ def set_current_session(session_dir):
 
 def _active_session_dir():
     d = getattr(_session_local, "dir", None)
+    if d is not None:
+        return d
+    d = _session_dir_var.get()
     if d is not None:
         return d
     return _current_session_dir
@@ -255,15 +262,40 @@ def init_drawing(filename: str = "output.dxf") -> str:
     return f"OK, document initialized, will be saved as {filename}"
 
 
+def _guard_drawing_path(path: str):
+    """把待加载的图纸锚定到本会话产物/上传目录，返回 (绝对路径, 错误文本)。
+
+    与 mcp_tools._guard_open_path 同一道边界：load_drawing 是个任意文件读原语，
+    不锚定就等于让模型翻用户硬盘。
+    """
+    raw = str(path or "").strip()
+    if not raw:
+        return None, "Error: 未给出文件路径"
+    try:
+        target = Path(raw).resolve()
+    except Exception:
+        return None, f"Error: 路径无法解析：{path!r}"
+    for root in (get_outputs_dir(), get_uploads_dir(),
+                 _DEFAULT_OUTPUTS_DIR, _DEFAULT_UPLOADS_DIR):
+        r = Path(root).resolve()
+        if target == r or r in target.parents:
+            return target, ""
+    return None, (f"Error: 只允许加载本次对话产物目录/上传目录里的图纸，拒绝加载 {target.name}。"
+                  "先把图纸导出/上传到会话目录，再加载那个文件。")
+
+
 @tool
 def load_drawing(filepath: str) -> str:
-    """从磁盘加载一个已存在的 DXF 文件到内存中。"""
+    """从磁盘加载一个已存在的 DXF 文件到内存中（限本会话产物目录/上传目录）。"""
     global current_doc
-    if not os.path.exists(filepath):
-        return f"Error: File '{filepath}' not found."
+    target, err = _guard_drawing_path(filepath)
+    if err:
+        return err
+    if not target.exists():
+        return f"Error: File '{target.name}' not found."
     try:
-        current_doc = ezdxf.readfile(filepath)
-        current_doc.filename = filepath
+        current_doc = ezdxf.readfile(str(target))
+        current_doc.filename = str(target)
         return "OK"
     except Exception as e:
         return f"Error: Failed to load file. {str(e)}"
@@ -606,8 +638,8 @@ def get_current_drawing_entities():
 @tool
 def lookup_noun(domain: str, term: str) -> str:
     """查阅特定领域下的专业名词解释。"""
-    file_path = f"nouns/{domain}.md"
-    if not os.path.exists(file_path):
+    file_path = BASE_DIR / "nouns" / f"{domain}.md"
+    if not file_path.exists():
         return f"Warning: Domain '{domain}' not found. 请尝试根据你的通用知识执行任务。"
     with open(file_path, 'r', encoding='utf-8') as f:
         lines = f.readlines()
@@ -621,10 +653,10 @@ def lookup_noun(domain: str, term: str) -> str:
 @tool
 def load_skill(skill_name: str) -> str:
     """当用户的任务需要特定的专业知识或规范时，调用此工具加载对应的技能文档。"""
-    file_path = f"skills/{skill_name}.md"
-    if not os.path.exists(file_path):
+    name = str(skill_name or "").strip()
+    if name not in {item["id"] for item in get_catalog("skills")}:
         return f"Error: Skill '{skill_name}' not found"
-    with open(file_path, 'r', encoding='utf-8') as f:
+    with open(BASE_DIR / "skills" / f"{name}.md", "r", encoding="utf-8") as f:
         return f.read()
 
 
@@ -700,7 +732,7 @@ def read_uploaded_image(filename: str) -> dict:
 
 
 # ============================================================ 长期记忆（UMI Work）
-import memory_store as _mem_store
+from chat import memory_store as _mem_store
 
 
 @tool
@@ -719,6 +751,45 @@ def memory_search(query: str) -> str:
 def memory_delete(content: str) -> str:
     """从长期记忆中删除与 content 最接近的一条记忆。当用户要求"忘记/删除"某段记忆时调用。返回删除结果（含未删成的原因）。"""
     return _mem_store.delete(content)
+
+
+# ============================================================ 上下文归档取回
+# 上下文漏斗会把大的/早先的工具结果转存到会话目录，消息里只留预览或指针。
+# 没有这两个工具，转存就等于永久丢失——模型看得见路径却打不开。
+def get_archive_dir() -> Path:
+    """归档根跟着会话产物目录走。
+
+    落在仓库根会让未绑会话的调用（测试、嵌入方）往版本库里写残渣：outputs/ 已在
+    .gitignore 里，且随会话注销一起清理，是现成的产物区。
+    """
+    return get_outputs_dir()
+
+
+@tool
+def read_tool_result(tool_call_id: str) -> str:
+    """取回一条被转存到磁盘的工具结果全文。
+
+    上下文里出现「工具结果已存盘」或「早先的工具结果已存盘」时，用那条结果对应的
+    tool_call_id 调本工具拿全文。只认本会话归档目录里的内容。
+    """
+    from chat import context_compact as CC
+    text = CC.read_saved_result(get_archive_dir(), tool_call_id)
+    if not text:
+        return f"Error: 没有这条工具结果的存档：{tool_call_id!r}"
+    return text
+
+
+@tool
+def read_transcript(path: str) -> str:
+    """读一份归档的对话记录（jsonl）。上下文里出现「已归档到 …」时用它回看原话。
+
+    只认本会话归档目录里的文件，别的路径一律拒绝。
+    """
+    from chat import context_compact as CC
+    text = CC.read_saved_transcript(get_archive_dir(), path)
+    if not text:
+        return f"Error: 读不到这份归档（只允许本会话 transcripts/ 目录里的文件）：{path!r}"
+    return text
 
 
 # ============================================================ 注册给 LLM 的工具
@@ -742,6 +813,8 @@ ALL_TOOLS = [
     compare_values,
     list_uploads,
     read_uploaded_image,
+    read_tool_result,
+    read_transcript,
     memory_store,
     memory_search,
     memory_delete,

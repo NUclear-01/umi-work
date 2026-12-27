@@ -1749,7 +1749,7 @@ def _default_export_dir() -> Path:
     raw = os.environ.get("ZWCAD_EXPORT_DIR", "").strip()
     if raw:
         return Path(raw)
-    return Path(__file__).resolve().parent / "outputs" / "zwcad"
+    return Path(__file__).resolve().parents[1] / "data" / "outputs" / "zwcad"
 
 
 @_as_result

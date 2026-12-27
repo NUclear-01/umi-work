@@ -19,13 +19,15 @@ import os
 import threading
 import time
 from pathlib import Path
-from typing import Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-import zwcad_bridge as bridge
+from chat import zwcad_bridge as bridge
 
 BASE_DIR = Path(__file__).resolve().parent
+_APP_ROOT = BASE_DIR.parent
+_DEFAULT_OUTPUTS_DIR = _APP_ROOT / "data" / "outputs"
+_DEFAULT_UPLOADS_DIR = _APP_ROOT / "data" / "uploads"
 SERVER_FILE = BASE_DIR / "zwcad_mcp_server.py"
 SERVER_NAME = "zwcad"
 
@@ -52,10 +54,23 @@ class LineArgs(DocArg):
 
 
 class PolylineArgs(DocArg):
-    points: Any = Field(..., description='顶点 JSON 数组字符串，如 "[[0,0],[80,0],[80,50]]"')
+    # 声明成 str 而不是 Any：Any 生成的 schema 没有任何类型约束，模型只能靠读描述猜，
+    # 语法约束解码也无从下手。bridge 的 normalize_points 本来就收数组/字典/JSON 串，
+    # 这里把非字符串统一序列化成 JSON 串，既保住全部既有入参形态，又让 schema 有真类型。
+    points: str = Field(..., description='顶点 JSON 数组字符串，如 "[[0,0],[80,0],[80,50]]"')
     closed: bool = Field(False, description="是否首尾闭合（画多边形/星形时置 true）")
     layer: str = Field("0", description="图层名")
     focus: bool = Field(True, description="是否自动把视口聚焦到新画出的图元；批量绘制时传 False")
+
+    @field_validator("points", mode="before")
+    @classmethod
+    def _points_as_json(cls, v):
+        if isinstance(v, str):
+            return v
+        if isinstance(v, (list, tuple, dict)):
+            return json.dumps(v, ensure_ascii=False)
+        raise ValueError("points 要顶点数组（[[x,y],…] / [{x,y},…] / 扁平 [x0,y0,…]）"
+                         "或它的 JSON 字符串")
 
 
 class HandleArgs(DocArg):
@@ -307,7 +322,7 @@ def zwcad_diagnostic() -> dict:
 # ============================================================ 绑定校验（后端二次保险）
 def _current_bindings() -> list:
     try:
-        import tools as cad_tools
+        from chat import tools as cad_tools
         return cad_tools.get_zwcad_bindings() or []
     except Exception:
         return []
@@ -326,15 +341,21 @@ def _binding_values(binding) -> list:
 
 
 def _match_binding(document: str, bindings: list):
+    """全名相等或文件名相等才算命中。
+
+    原来是子串互含（`key in value or value in key`），"支架.dwg" 会命中
+    "支架-加强版.dwg"，模型据此改错文档。简名绑定仍然可用，靠 basename 相等。
+    """
     key = _norm(document)
     if not key:
         return None
+    key_base = key.rsplit("\\", 1)[-1]
     for binding in bindings:
-        values = [_norm(v) for v in _binding_values(binding)]
-        for value in values:
+        for raw in _binding_values(binding):
+            value = _norm(raw)
             if not value:
                 continue
-            if value == key or key in value or value in key:
+            if value == key or value.rsplit("\\", 1)[-1] == key_base:
                 return binding
     return None
 
@@ -343,11 +364,11 @@ def _allowed_open_dirs() -> list:
     """只允许把"本会话产物/上传目录"里的图纸推进 ZWCAD，避免模型翻用户硬盘。"""
     dirs = []
     try:
-        import tools as cad_tools
+        from chat import tools as cad_tools
         dirs += [Path(cad_tools.get_outputs_dir()), Path(cad_tools.get_uploads_dir())]
     except Exception:
         pass
-    dirs += [BASE_DIR / "outputs", BASE_DIR / "uploads"]
+    dirs += [_DEFAULT_OUTPUTS_DIR, _DEFAULT_UPLOADS_DIR]
     out = []
     for d in dirs:
         try:
@@ -389,11 +410,11 @@ def _resolve_open_document(path: str):
         return None
     dirs = []
     try:
-        import tools as cad_tools
+        from chat import tools as cad_tools
         dirs += [Path(cad_tools.get_outputs_dir()), Path(cad_tools.get_uploads_dir())]
     except Exception:
         pass
-    dirs += [BASE_DIR / "outputs", BASE_DIR / "uploads"]
+    dirs += [_DEFAULT_OUTPUTS_DIR, _DEFAULT_UPLOADS_DIR]
     matches = []
     seen = set()
     for d in dirs:
@@ -527,7 +548,7 @@ async def _dispatch(op_name: str, args: dict, needs_binding: bool, timeout: floa
     if op_name == "export_document" and not str(args.get("directory", "")).strip():
         # 默认落到本次会话的产物目录，Agent 之后可以直接 analyze_drawing / 提供下载
         try:
-            import tools as cad_tools
+            from chat import tools as cad_tools
             args["directory"] = str(cad_tools.get_outputs_dir() / "zwcad")
         except Exception:
             args.pop("directory", None)

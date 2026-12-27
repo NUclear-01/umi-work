@@ -113,7 +113,7 @@ def _embed_cfg():
     """当前生效的 embedding 配置：settings.json（设置界面「长期记忆」页签）> 环境变量 > 内置默认。
     每次调用现读（文件很小），设置界面保存后立即生效，无需重启。"""
     try:
-        import llm_config
+        from host import llm_config
         cfg = llm_config.get_memory_config()
         return (cfg.get("base_url") or EMBED_BASE_URL,
                 cfg.get("model") or EMBED_MODEL,
