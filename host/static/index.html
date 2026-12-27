@@ -76,13 +76,18 @@
   <symbol id="i-receipt" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v18l2-1.4L9 21l2-1.4L13 21l2-1.4L17 21l2-1.4V3l-2 1.4L15 3l-2 1.4L11 3 9 4.4 7 3z"/><path d="M8.5 9h7M8.5 13h5"/></symbol>
 </svg>
 
-<div id="accessOverlay" class="access-overlay hidden" role="dialog" aria-modal="true" aria-label="访问校验">
+<div id="accessOverlay" class="access-overlay hidden" role="dialog" aria-modal="true" aria-label="用户登录">
   <div class="access-card">
     <h2><img class="title-icon" src="/umi-logo-orbit-refined.png" width="22" height="22" alt="" /> UMI Work</h2>
-    <p>输入准许 ID 以继续</p>
-    <input type="text" id="accessIdInput" class="masked-key" placeholder="准许 ID" autocomplete="off"
-           aria-describedby="accessError" />
-    <button id="accessSubmitBtn" type="button">进入</button>
+    <p>登录以继续使用工作台</p>
+    <input type="text" id="loginUsernameInput" placeholder="用户名" autocomplete="username" aria-describedby="accessError" />
+    <input type="password" id="loginPasswordInput" class="masked-key" placeholder="密码" autocomplete="current-password" aria-describedby="accessError" />
+    <button id="loginBtn" type="button">登录</button>
+    <button id="accessIdToggleBtn" class="access-alt-toggle" type="button">使用 Access ID 登录（管理员）</button>
+    <div id="accessIdGroup" class="access-id-group hidden">
+      <input type="text" id="accessIdInput" class="masked-key" placeholder="Access ID" autocomplete="off" aria-describedby="accessError" />
+      <button id="accessSubmitBtn" type="button">使用 Access ID 进入</button>
+    </div>
     <span id="accessError" class="access-error" role="alert" aria-live="assertive"></span>
   </div>
 </div>
@@ -126,19 +131,19 @@
 <main class="main">
   <header class="stats-bar" id="statsBar" role="group" aria-label="Token 与速度统计">
     <div class="stat-card">
-      <span class="stat-label" title="本会话累计输入 tokens">输入</span>
+      <span class="stat-label">输入</span>
       <span class="stat-value" id="statPrompt">0</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label" title="本会话累计输出 tokens">输出</span>
+      <span class="stat-label">输出</span>
       <span class="stat-value" id="statCompletion">0</span>
     </div>
     <div class="stat-card accent">
-      <span class="stat-label" title="最近一次调用送进模型的上下文大小">上下文</span>
+      <span class="stat-label">最近上下文</span>
       <span class="stat-value" id="statCtx">0</span>
     </div>
     <div class="stat-card">
-      <span class="stat-label" title="本次生成速度（tokens/秒）">速度</span>
+      <span class="stat-label">速度</span>
       <span class="stat-value" id="statSpeed">—</span>
     </div>
 
@@ -256,16 +261,22 @@
     </div>
     <div class="settings-body">
       <nav class="settings-nav" role="tablist" aria-label="设置分类">
-        <button class="settings-nav-item active" data-tab="llm" type="button"
+        <button class="settings-nav-item admin-only active" data-tab="llm" type="button"
                 role="tab" aria-selected="true" aria-controls="settingsPanelLlm">LLM API</button>
-        <button class="settings-nav-item" data-tab="multiLlm" type="button"
+        <button class="settings-nav-item admin-only" data-tab="multiLlm" type="button"
                 role="tab" aria-selected="false" aria-controls="settingsPanelMultiLlm">多 LLM API</button>
-        <button class="settings-nav-item" data-tab="memory" type="button"
+        <button class="settings-nav-item admin-only" data-tab="memory" type="button"
                 role="tab" aria-selected="false" aria-controls="settingsPanelMemory">长期记忆</button>
+        <button class="settings-nav-item admin-only" data-tab="interpreters" type="button"
+                role="tab" aria-selected="false" aria-controls="settingsPanelInterpreters">Python 解释器</button>
         <button class="settings-nav-item" data-tab="skills" type="button"
                 role="tab" aria-selected="false" aria-controls="settingsPanelSkills">技能目录</button>
         <button class="settings-nav-item" data-tab="nouns" type="button"
                 role="tab" aria-selected="false" aria-controls="settingsPanelNouns">名词领域</button>
+        <div class="user-badge-row settings-user-row">
+          <span id="userBadge" class="user-badge"></span>
+          <button id="logoutBtn" class="user-logout-btn" type="button">退出</button>
+        </div>
       </nav>
       <div class="settings-content">
         <div class="settings-panel" data-panel="llm" id="settingsPanelLlm" role="tabpanel">
@@ -463,6 +474,23 @@
           <p class="catalog-hint">nouns/ 目录，一个 .md 一个领域，新会话生效。</p>
           <ul id="nounList" class="catalog-list"><li class="muted">加载中…</li></ul>
         </div>
+        <div class="settings-panel hidden" data-panel="interpreters" id="settingsPanelInterpreters" role="tabpanel">
+          <p class="llm-hint">配置 Python 解释器槽位路径，任务程序按槽位选择解释器运行。修改保存后立即生效。</p>
+          <div class="llm-field">
+            <label class="llm-label" for="pyDefaultSlotInput">默认解释器槽位</label>
+            <input class="llm-input" id="pyDefaultSlotInput" type="text" placeholder="如 default 或 occ" spellcheck="false" />
+          </div>
+          <div class="llm-field">
+            <div class="llm-label">解释器槽位列表</div>
+            <div id="pySlotsList" class="py-slots-list"></div>
+            <div class="llm-actions"><button id="pyAddSlotBtn" class="llm-btn llm-btn-test" type="button">添加槽位</button></div>
+          </div>
+          <div class="llm-actions">
+            <button id="pySaveSlotsBtn" class="llm-btn llm-btn-save" type="button">保存解释器配置</button>
+            <span id="pySlotsStatus" class="llm-status" role="status" aria-live="polite"></span>
+          </div>
+          <div id="pyEffectiveInfo" class="llm-effective" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -473,14 +501,22 @@
   <div class="modal-card task-input-card">
     <div class="modal-header">
       <h2 id="taskInputModalTitle">填写任务参数</h2>
+      <div id="taskWizardNav" class="task-wizard-nav task-guide-nav task-guide-nav-title hidden">
+        <button id="taskWizardPrevBtn" class="task-guide-nav-btn" type="button">上一页</button>
+        <span id="taskWizardPageLabel" class="task-wizard-page-label task-guide-pager"></span>
+        <button id="taskWizardNextBtn" class="task-guide-nav-btn" type="button">下一页</button>
+      </div>
       <button id="taskInputCloseBtn" class="modal-close" type="button" title="关闭（不提交，任务继续等你填写）" aria-label="关闭（不提交）"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-x"></use></svg></button>
     </div>
     <div class="task-input-prompt md-content" id="taskInputPrompt"></div>
+    <div id="taskFormMessages" class="task-form-messages hidden" role="status" aria-live="polite"></div>
     <div class="task-input-form" id="taskInputForm"></div>
     <div class="task-input-actions">
       <button id="taskInputSubmitBtn" class="task-form-submit" type="button">提交参数</button>
+      <button id="taskInputDefaultBtn" class="task-choice-btn" type="button">全部用默认值</button>
+      <button id="taskImportBtn" class="task-form-stop task-import-btn" type="button">导入 input_data.py</button>
+      <input type="file" id="taskImportFileInput" class="hidden-file" accept=".py" />
       <button id="taskInputStopBtn" class="task-form-stop hidden" type="button"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-stop"></use></svg> 停止这次运行</button>
-      <span class="task-form-note">留空的字段使用默认值；关掉窗口不提交，任务继续等你填</span>
     </div>
   </div>
 </div>
@@ -494,6 +530,20 @@
     </div>
     <div class="task-list" id="taskList">
       <div class="task-empty muted">加载中…</div>
+    </div>
+  </div>
+</div>
+
+<div id="handoffModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="handoffModalTitle">
+  <div class="modal-card handoff-modal-card">
+    <div class="modal-header">
+      <h2 id="handoffModalTitle">分段接续：交接上游产物</h2>
+      <button id="handoffCloseBtn" class="modal-close" type="button" title="关闭" aria-label="关闭"><svg class="ui-ico" width="15" height="15" aria-hidden="true"><use href="#i-x"></use></svg></button>
+    </div>
+    <div id="handoffBody" class="handoff-body"></div>
+    <div class="handoff-footer">
+      <span class="muted">交接后文件写入当前会话 uploads/</span>
+      <button id="handoffSubmitBtn" class="task-form-submit" type="button" disabled>交接选中会话的产物文件</button>
     </div>
   </div>
 </div>
@@ -537,6 +587,7 @@
     </span>
     <button id="managerCloseBtn" class="manager-close" type="button" title="关闭" aria-label="关闭"><svg class="ui-ico" width="14" height="14" aria-hidden="true"><use href="#i-x"></use></svg></button>
   </div>
+  <div id="managerRelayList" class="manager-relay-list hidden"></div>
   <div class="manager-log" id="managerLog" role="log" aria-live="polite"></div>
   <div class="manager-input-row">
     <input id="managerInput" class="manager-input" type="text" autocomplete="off"
@@ -546,6 +597,6 @@
 </aside>
 
 <script src="/markdown.js"></script>
-<script src="/app.js"></script>
+<script type="module" src="/js/main.js"></script>
 </body>
 </html>

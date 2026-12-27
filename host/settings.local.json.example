@@ -1,0 +1,27 @@
+{
+  "_说明": "复制为 settings.local.json 后填本机真值（该文件已 gitignore，永不入库）。",
+  "llm": {
+    "base_url": "http://<你的LLM主机>:8000/v1",
+    "model": "<模型名>",
+    "api_key": "<真实API Key>"
+  },
+  "multi_llm": {
+    "llm1": { "base_url": "http://<任务LLM1地址>:8000/v1", "model": "<模型名>", "api_key": "<key>" },
+    "llm2": { "base_url": "", "model": "", "api_key": "" },
+    "llm3": { "base_url": "", "model": "", "api_key": "" }
+  },
+  "default_python_slot": "occ",
+  "pythons": {
+    "occ": "D:/path/to/conda-envs/occ-env/python.exe"
+  },
+  "auth": {
+    "enabled": true,
+    "access_id": "改成你自己的管理员访问口令",
+    "users": {}
+  },
+  "agent_tokens": {
+    "read": "填入read权限token",
+    "act": "填入act权限token"
+  },
+  "agent_mcp_allowed_hosts": []
+}
