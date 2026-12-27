@@ -30,7 +30,7 @@
 ### 说明文件与测试脚本
 
 - **说明文件重写**：根目录 `docs/01`–`04`（设计理念、应用层架构、项目状态、测试清单）与 `task/docs/01`–`02`（框架架构、任务编写指南），替代旧版编号文档与生成清单。
-- **测试脚本重写**：Python 用标准库 `unittest`，前端纯逻辑用 Node 内置 `node:test`，零额外依赖；`docs/04-testing.md` 是测试清单的唯一真值，由测试自动核对与磁盘同步。当前共 102 个 Python 测试与 13 个 Node 测试。
+- **测试脚本重写**：Python 用标准库 `unittest`，前端纯逻辑用 Node 内置 `node:test`，零额外依赖；`docs/04-testing.md` 是测试清单的唯一真值，由测试自动核对与磁盘同步。当前共 103 个 Python 测试与 13 个 Node 测试。
 - **开发工具**：`tools/new_task.py`（任务脚手架）、`tools/verify_task.py`（任务包自检）、`tools/run_tests.py`（一键跑测试）。
 
 ### 其他
