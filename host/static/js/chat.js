@@ -1,7 +1,7 @@
 import { $, el, escapeHtml, renderMarkdown, iconHtml, iconLabel, fmtNum, toast, openModal, closeModal,
   openLightbox, closeLightbox, removeWelcome, autoGrowInput, scrollBottom, queueScroll, lockInput, unlockInput,
-  showStopButton, hideStopButton, setStatsBusy, paintContextWindow, setSessionTokens, updateLiveTurn,
-  resetTokenStats, setSpeedDisplay, usageMetaText, refreshStats, decorateCodeBlocks, writeClipboard,
+  showStopButton, hideStopButton, paintLastCall, resetTokenStats, setSpeedDisplay, usageMetaText, refreshStats,
+  decorateCodeBlocks, writeClipboard,
 } from "./util.js";
 import { maskServerPaths } from "./core/icons.js";
 import { LOGO_LIVE_HTML, LOGO_STILL_HTML } from "./core/icons.js";
@@ -64,6 +64,8 @@ export function initChat(deps = {}) {
   let busy = false;
   let chatAbort = null;
   let processEl = null;
+  let processSummary = null;
+  let processLive = "";
   let thinkingRow = null;
   let thinkingLive = false;
   let thinkText = "";
@@ -84,7 +86,8 @@ export function initChat(deps = {}) {
 
   function resetChatStreamState() {
     processEl?.remove();
-    processEl = null; thinkingRow = null; thinkingLive = false; thinkText = "";
+    processEl = null; processSummary = null; processLive = "";
+    thinkingRow = null; thinkingLive = false; thinkText = "";
     thinkBuffer = ""; inThink = false; bubble = null; indicator = null; bubbleText = "";
     hasToken = false; bubbleWrapper = null;
     if (renderTimer) clearTimeout(renderTimer);
@@ -95,13 +98,56 @@ export function initChat(deps = {}) {
   function ensureProcess() {
     if (processEl && processEl.isConnected) return processEl;
     processEl = el("div", "process-timeline");
-    $("chatInner")?.appendChild(processEl);
+    processSummary = el("button", "process-summary");
+    processSummary.type = "button";
+    processSummary.setAttribute("aria-expanded", "false");
+    processSummary.innerHTML = THINK_BADGE_HTML
+      + '<span class="process-summary-text"></span><span class="process-summary-live"></span>'
+      + '<span class="think-chev" aria-hidden="true">▾</span>';
+    processSummary.addEventListener("click", () => {
+      const open = processEl.classList.toggle("open");
+      processSummary.setAttribute("aria-expanded", open ? "true" : "false");
+    });
+    processEl.appendChild(processSummary);
+    // 过程（思考 / 工具）永远排在正文前面：正文气泡行已经在了就插到它前面，不能追加到最后
+    const inner = $("chatInner");
+    const agentRow = bubbleWrapper?.closest(".msg-row");
+    if (inner && agentRow && agentRow.parentElement === inner) inner.insertBefore(processEl, agentRow);
+    else inner?.appendChild(processEl);
     return processEl;
+  }
+
+  function paintProcessSummary() {
+    if (!processSummary) return;
+    const n = processEl.querySelectorAll(".think-row, .tool-row").length;
+    processSummary.querySelector(".process-summary-text").textContent = `思考与工具调用 · ${n} 步`;
+    processSummary.querySelector(".process-summary-live").textContent = processLive;
+    processSummary.classList.toggle("live", !!processLive);
+  }
+
+  /** 收起态摘要行右侧的"现在在干什么"；步骤结束时传空串。 */
+  function setProcessLive(text) {
+    processLive = text || "";
+    if (processEl) paintProcessSummary();
+  }
+
+  /** 正文一开始输出，就把上面的过程整段收成一行；之后的步骤只更新摘要，不再展开。 */
+  function collapseProcess() {
+    if (!processEl || processEl.classList.contains("collapsed")) return;
+    processEl.classList.add("collapsed");
+    paintProcessSummary();
+    queueScroll(false);
+  }
+
+  /** 一轮收束：未定型的思考行定格，摘要不再显示"正在进行"。 */
+  function settleProcess() {
+    finishThinking();
+    setProcessLive("");
   }
 
   function finishThinking() {
     if (!thinkingRow) { thinkingLive = false; return; }
-    if (!thinkText.trim()) { thinkingRow.remove(); thinkingRow = null; thinkText = ""; return; }
+    if (!thinkText.trim()) { thinkingRow.remove(); thinkingRow = null; thinkText = ""; setProcessLive(""); return; }
     thinkingRow.classList.remove("running");
     thinkingRow.dataset.state = "ok";
     thinkingRow.classList.remove("open");
@@ -110,6 +156,7 @@ export function initChat(deps = {}) {
     thinkingRow.querySelector(".think-row-head")?.setAttribute("aria-expanded", "false");
     thinkingLive = false;
     thinkingRow = null;
+    setProcessLive("");
   }
 
   function appendToThink(chunk) {
@@ -131,6 +178,7 @@ export function initChat(deps = {}) {
       thinkingRow = row;
       thinkingLive = true;
       thinkText = "";
+      setProcessLive("思考中…");
     }
     thinkText += chunk;
     const lines = thinkText.replace(/\s+$/, "").split("\n");
@@ -152,6 +200,7 @@ export function initChat(deps = {}) {
       hasToken = true;
       if (indicator) indicator.style.display = "none";
       finishThinking();
+      collapseProcess();
       bubble.classList.add("streaming");
     }
     bubbleText += text;
@@ -196,6 +245,7 @@ export function initChat(deps = {}) {
     ensureProcess().appendChild(row);
     const entry = { id, name: name || "tool", row, ioCard: row.querySelector(".tool-io-card") };
     toolRows.set(id, entry);
+    setProcessLive(`正在执行 ${entry.name}…`);
     queueScroll(false);
     return entry;
   }
@@ -211,6 +261,7 @@ export function initChat(deps = {}) {
     if (!entry) return;
     entry.row.classList.remove("running");
     entry.row.classList.add(isError ? "error" : "done");
+    setProcessLive("");
     if (output) {
       const s = String(output).replace(/\s+/g, " ");
       entry.row.querySelector(".tool-row-summary").textContent = s.length > 90 ? s.slice(0, 90) + "…" : s;
@@ -294,6 +345,9 @@ export function initChat(deps = {}) {
     b.innerHTML = `<div class="md-content">${renderMarkdown(bubbleText)}</div>`;
     decorateCodeBlocks(b);
     b.classList.remove("streaming");
+    // 定稿的正文（最终回答 / 报错 / 历史回放）上方不再摊开过程行
+    setProcessLive("");
+    collapseProcess();
   }
 
   function addMetaLine(text) {
@@ -302,13 +356,19 @@ export function initChat(deps = {}) {
     $("chatInner")?.appendChild(node);
   }
 
-  function addDownloads(parent, downloads) {
+  function addDownloads(parent, downloads, sid = deps.getSessionId?.() || "") {
     if (!downloads?.length) return;
     const box = el("div", "msg-downloads");
     for (const d of downloads) {
       const a = el("a", "download-btn");
-      a.href = d.url; a.download = d.filename; a.target = "_blank"; a.rel = "noopener";
-      a.innerHTML = iconLabel("i-download", `下载 ${d.filename}`);
+      // 下载地址按当前会话 id 现拼：agent 侧只知道文件名，老事件流里的 url 可能不带 sid
+      const filename = d.filename || String(d.url || "").split("/").pop();
+      a.href = sid && filename
+        ? `/download/${encodeURIComponent(sid)}/${encodeURIComponent(filename)}`
+        : d.url;
+      a.download = filename;
+      a.target = "_blank"; a.rel = "noopener";
+      a.innerHTML = iconLabel("i-download", `下载 ${filename}`);
       box.appendChild(a);
     }
     (parent || $("chatInner")).appendChild(box);
@@ -318,13 +378,12 @@ export function initChat(deps = {}) {
     if (ev.type === "thinking") processThinkingChunk(ev.content || "");
     else if (ev.type === "reasoning") appendToThink(ev.content || "");
     else if (ev.type === "llm_speed") {
-      paintContextWindow(ev.prompt_tokens);
+      // 顶栏只认单次口径；turn_prompt_tokens / turn_output_tokens 是本轮累计，留给回答下方的 meta 行
+      paintLastCall(ev.prompt_tokens, ev.output_tokens, !!ev.estimated);
       setSpeedDisplay(ev.tps, {
         output_tokens: ev.output_tokens, gen_sec: ev.gen_sec, prompt_tokens: ev.prompt_tokens,
         estimated: !!ev.estimated, turn_prompt_tokens: ev.turn_prompt_tokens,
       });
-      updateLiveTurn(ev.turn_prompt_tokens != null ? ev.turn_prompt_tokens : ev.prompt_tokens,
-        ev.turn_output_tokens != null ? ev.turn_output_tokens : ev.output_tokens, ev.estimated);
     } else if (ev.type === "tool_args_stream") {
       let entry = null;
       for (const e of toolRows.values()) {
@@ -335,6 +394,7 @@ export function initChat(deps = {}) {
         entry.argIndex = ev.index ?? 0;
         entry.preparing = true;
       }
+      setProcessLive(`正在生成 ${ev.name || "工具"} 调用参数…`);
       entry.row.querySelector(".tool-row-summary").textContent =
         `正在生成工具参数… 已接收 ${Number(ev.chars || 0).toLocaleString()} 字符`;
       if (indicator && indicator.style.display !== "none") {
@@ -348,6 +408,7 @@ export function initChat(deps = {}) {
       }
       if (entry) {
         entry.preparing = false;
+        setProcessLive(`正在执行 ${entry.name}…`);
         entry.row.querySelector(".tool-row-summary").textContent = summarizeArgs(ev.args) || "执行中…";
         entry.row.querySelector(".tool-io-text").textContent =
           ev.args && Object.keys(ev.args).length ? JSON.stringify(ev.args, null, 2) : "（无参数）";
@@ -368,16 +429,15 @@ export function initChat(deps = {}) {
       renderTimer = null;
       if (ev.content) bubbleText = ev.content;
       if (targetBubble) setBubbleText(targetBubble, bubbleText);
-      if (ev.downloads?.length) addDownloads(bubbleWrapper || targetBubble, ev.downloads);
+      if (ev.downloads?.length) addDownloads(bubbleWrapper || targetBubble, ev.downloads, sid);
       if (ev.elapsed_sec != null) { const m = usageMetaText(ev.usage, ev.elapsed_sec); if (m) addMetaLine(m); }
-      if (ev.usage) updateLiveTurn(ev.usage.prompt, ev.usage.completion, !!ev.usage.estimated);
     } else if (ev.type === "stopped") {
       finishThinking();
+      setProcessLive("");
       if (indicator) indicator.style.display = "none";
       if (bubble) bubble.classList.remove("streaming");
       if (bubble && !hasToken) setBubbleText(bubble, "已停止生成");
-      else addMetaLine("已停止生成");
-      if (ev.usage) updateLiveTurn(ev.usage.prompt, ev.usage.completion, !!ev.usage.estimated);
+      else { collapseProcess(); addMetaLine("已停止生成"); }
     } else if (ev.type === "turn_stats") refreshStats(sid);
     else if (ev.type === "error") {
       setBubbleText(targetBubble || bubble, String(ev.content || ""));
@@ -442,7 +502,6 @@ export function initChat(deps = {}) {
     const attachments = pendingAttachments.slice();
     if (!text && !attachments.length) return false;
     busy = true;
-    setStatsBusy(true);
     chatAbort = new AbortController();
     $("sendBtn").classList.add("hidden");
     $("sendBtn").disabled = true;
@@ -487,9 +546,8 @@ export function initChat(deps = {}) {
       return true;
     } finally {
       busy = false;
-      setStatsBusy(false);
       chatAbort = null;
-      finishThinking();
+      settleProcess();
       unlockInput("描述你的任务…（Enter 发送，Shift+Enter 换行，可粘贴图片）");
       hideStopButton();
       $("sendBtn").classList.remove("hidden");
@@ -546,7 +604,7 @@ export function initChat(deps = {}) {
         target = addAgentBubble();
         drewUser = true;
       } else if (ev.type === "chat_turn_end") {
-        finishThinking();
+        settleProcess();
       } else {
         if (!target) {
           if (!drewUser && s.inflight_turn) {
@@ -565,7 +623,6 @@ export function initChat(deps = {}) {
     if (!s.chat_running || myGen !== resumeGen || deps.getSessionId?.() !== sid) return;
 
     busy = true;
-    setStatsBusy(true);
     lockInput("正在生成回复…");
     showStopButton();
     $("sendBtn")?.classList.add("hidden");
@@ -585,9 +642,8 @@ export function initChat(deps = {}) {
     } finally {
       if (myGen === resumeGen) {
         busy = false;
-        setStatsBusy(false);
         chatAbort = null;
-        finishThinking();
+        settleProcess();
         unlockInput("描述你的任务…（Enter 发送，Shift+Enter 换行，可粘贴图片）");
         hideStopButton();
         $("sendBtn")?.classList.remove("hidden");
@@ -788,11 +844,8 @@ export function initChat(deps = {}) {
       setZwcadBindings(s.zwcad_bindings || [], s.zwcad_max_bind);
       paintZwcadSelection();
       renderTurns(s.turns || []);
-      let p = s.total_prompt_tokens || 0, c = s.total_completion_tokens || 0;
-      if (!c && s.total_tokens > 0 && p > 0) c = s.total_tokens - p;
+      // 顶栏四项是最近一次调用的单次口径：先清零，再由 /api/stats 的 last_llm 恢复
       resetTokenStats();
-      setSessionTokens(p, c, !!s.usage_estimated);
-      paintContextWindow(0);
       setSpeedDisplay(0, null);
       refreshStats(sid);
       void resumeInflightTurn(s, sid, myGen);

@@ -254,17 +254,15 @@ export function decorateCodeBlocks(root) {
   });
 }
 
+// 顶栏四项统一是「最近一次模型调用」的单次口径：输入 / 输出 / 最近上下文(=输入+输出) / 速度。
+// 累计口径不进顶栏：chat 落在每轮回答下方的 meta 行，任务落在右栏 railUsage。
 const tokenTotals = { prompt: 0, completion: 0, estimated: false };
-const liveTurn = { prompt: 0, completion: 0, estimated: false };
-let statsBusy = false;
-export function setStatsBusy(v) { statsBusy = !!v; }
+const lastCall = { prompt: 0, output: 0, estimated: false };
 
 export function paintTokenStats() {
-  const p = tokenTotals.prompt + liveTurn.prompt;
-  const c = tokenTotals.completion + liveTurn.completion;
-  const prefix = tokenTotals.estimated || liveTurn.estimated ? "≈ " : "";
-  if ($("statPrompt")) $("statPrompt").textContent = p > 0 ? prefix + fmtNum(p) : "0";
-  if ($("statCompletion")) $("statCompletion").textContent = c > 0 ? prefix + fmtNum(c) : "0";
+  const prefix = tokenTotals.estimated ? "≈ " : "";
+  if ($("statPrompt")) $("statPrompt").textContent = tokenTotals.prompt > 0 ? prefix + fmtNum(tokenTotals.prompt) : "0";
+  if ($("statCompletion")) $("statCompletion").textContent = tokenTotals.completion > 0 ? prefix + fmtNum(tokenTotals.completion) : "0";
 }
 
 export function paintContextWindow(promptTokens) {
@@ -276,35 +274,34 @@ export function paintContextWindow(promptTokens) {
 }
 
 export function setSessionTokens(prompt, completion, estimated) {
-  const prm = Number(prompt) || 0;
-  const out = Number(completion) || 0;
-  if (statsBusy && (prm < tokenTotals.prompt + liveTurn.prompt || out < tokenTotals.completion + liveTurn.completion)) return;
-  tokenTotals.prompt = prm;
-  tokenTotals.completion = out;
+  tokenTotals.prompt = Number(prompt) || 0;
+  tokenTotals.completion = Number(completion) || 0;
   tokenTotals.estimated = !!estimated;
-  liveTurn.prompt = 0;
-  liveTurn.completion = 0;
-  liveTurn.estimated = false;
   paintTokenStats();
 }
 
-export function updateLiveTurn(prompt, completion, estimated) {
-  const prm = Number(prompt) || 0;
-  const out = Number(completion) || 0;
-  if (prm <= 0 && out <= 0) return;
-  if (prm > 0) liveTurn.prompt = prm;
-  if (out > 0) liveTurn.completion = out;
-  liveTurn.estimated = !!estimated;
-  paintTokenStats();
+/** 顶栏改显最近一次调用；不传新值时按已记录的最近一次调用重画（没有就是 0）。 */
+export function paintLastCall(promptTokens, outputTokens, estimated) {
+  const p = Number(promptTokens) || 0;
+  const o = Number(outputTokens) || 0;
+  if (p > 0 || o > 0) {
+    lastCall.prompt = p;
+    lastCall.output = o;
+    lastCall.estimated = !!estimated;
+  }
+  const prefix = lastCall.estimated ? "≈ " : "";
+  if ($("statPrompt")) $("statPrompt").textContent = lastCall.prompt > 0 ? prefix + fmtNum(lastCall.prompt) : "0";
+  if ($("statCompletion")) $("statCompletion").textContent = lastCall.output > 0 ? prefix + fmtNum(lastCall.output) : "0";
+  paintContextWindow(lastCall.prompt + lastCall.output);
 }
 
 export function resetTokenStats() {
-  tokenTotals.prompt = tokenTotals.completion = tokenTotals.estimated = 0;
+  tokenTotals.prompt = tokenTotals.completion = 0;
   tokenTotals.estimated = false;
-  liveTurn.prompt = liveTurn.completion = liveTurn.estimated = 0;
-  liveTurn.estimated = false;
+  lastCall.prompt = lastCall.output = 0;
+  lastCall.estimated = false;
   paintTokenStats();
-  paintContextWindow(0);
+  paintLastCall(0, 0);
 }
 
 export function setSpeedDisplay(tps, meta) {
@@ -339,17 +336,22 @@ export function usageMetaText(usage, elapsedSec) {
   return `${elapsedSec}s · ${u.estimated ? "≈ " : ""}prompt ${fmtNum(p)} / completion ${fmtNum(c)}${cachePart}`;
 }
 
+let statsReqSeq = 0;
 export async function refreshStats(sid) {
   if (!sid) return;
+  const seq = ++statsReqSeq;
   try {
     const r = await fetch(`/api/stats/${encodeURIComponent(sid)}`);
     if (!r.ok) return;
     const s = await r.json();
-    let prompt = s.total_prompt_tokens || 0;
-    let completion = s.total_completion_tokens || 0;
-    const total = s.total_tokens || 0;
-    if (completion === 0 && total > 0 && prompt > 0) completion = total - prompt;
-    setSessionTokens(prompt, completion, !!s.usage_estimated);
-    if (typeof s.current_speed_tps === "number" && s.current_speed_tps > 0) setSpeedDisplay(s.current_speed_tps, s.last_llm || null);
+    if (seq !== statsReqSeq) return;  // 同一会话的多次刷新只认最后一次，避免旧响应盖掉新值
+    const last = s.last_llm || {};
+    paintLastCall(last.prompt_tokens, last.output_tokens, !!last.estimated);
+    if (typeof s.current_speed_tps === "number" && s.current_speed_tps > 0) {
+      setSpeedDisplay(s.current_speed_tps, {
+        output_tokens: last.output_tokens, gen_sec: last.gen_sec, prompt_tokens: last.prompt_tokens,
+        estimated: !!last.estimated,
+      });
+    }
   } catch { /* offline */ }
 }

@@ -102,6 +102,32 @@ def _turns_estimated(turns) -> bool:
     return any(bool((t or {}).get("usage", {}).get("estimated")) for t in (turns or []))
 
 
+def _normalize_chat_downloads(sid: str, downloads) -> list[dict]:
+    """agent 只知道文件名、不知道会话 id：下载链接统一补成 /download/{sid}/{filename}。
+
+    落盘与实时推流必须走同一份，否则前端拿到不带 sid 的地址会 404。
+    """
+    out = []
+    for item in (downloads or []):
+        d_item = dict(item)
+        if d_item.get("filename"):
+            d_item["url"] = f"/download/{sid}/{quote(str(d_item['filename']))}"
+        out.append(d_item)
+    return out
+
+
+def _last_llm_payload(ev: dict) -> dict:
+    """从 llm_speed 事件取"最近一次模型调用"的单次口径用量。"""
+    return {
+        "prompt_tokens": int(ev.get("prompt_tokens") or 0),
+        "output_tokens": int(ev.get("output_tokens") or 0),
+        "cached_tokens": int(ev.get("cached_tokens") or 0),
+        "gen_sec": float(ev.get("gen_sec") or 0.0),
+        "tps": float(ev.get("tps") or 0.0),
+        "estimated": bool(ev.get("estimated")),
+    }
+
+
 def _parse_present_files(content) -> list[dict]:
     try:
         payload = json.loads(content) if isinstance(content, str) else content
@@ -821,9 +847,12 @@ class AppServices:
         bind_zwcad_bindings_for_thread(meta.get("zwcad_bindings") or [])
 
         def on_ev(ev):
+            # emit_event 会把事件规范化（补下载链接 sid）后返回；推给 SSE 监听器的必须是这一份，
+            # 否则前端拿到 agent 拼的 /download/{filename}（缺 sid）会 404。
+            out = ev
             if emit_event:
-                emit_event(ev)
-            self._notify_chat_listeners(sid, ev)
+                out = emit_event(ev) or ev
+            self._notify_chat_listeners(sid, out)
 
         result_info = {}
         try:
@@ -848,7 +877,8 @@ class AppServices:
 
     def save_chat_result(self, sid: str, runner, turn_record: dict | None,
                          prompt_tokens: int, completion_tokens: int,
-                         stopped_usage: dict | None = None) -> dict:
+                         stopped_usage: dict | None = None,
+                         last_llm: dict | None = None) -> dict:
         with self._chat_lock:
             meta = self.store.read_meta("chat", sid)
             turns = list(meta.get("turns") or [])
@@ -866,6 +896,9 @@ class AppServices:
                 "usage_estimated": _turns_estimated(turns),
                 "inflight_turn": None,
             })
+            # 顶栏口径是"最近一次调用"：随轮次落盘，刷新后才能恢复同一组数字
+            if last_llm:
+                meta["last_llm"] = dict(last_llm)
             if meta.get("title") in ("", "新对话") and turn_record and turn_record.get("user_text"):
                 meta["title"] = str(turn_record["user_text"]).strip()[:24] or "新对话"
             self.store.save_meta("chat", sid, meta)
@@ -881,6 +914,20 @@ class AppServices:
                 log = TaskEventLog(d)
                 self._chat_logs[sid] = log
             return log
+
+    def chat_last_llm(self, sid: str, meta: dict | None = None) -> dict | None:
+        """最近一次模型调用的用量（顶栏口径）。旧会话没落过 last_llm 时从事件日志回捞一条。"""
+        meta = meta if meta is not None else self.store.read_meta("chat", sid)
+        hit = meta.get("last_llm")
+        if isinstance(hit, dict) and (hit.get("prompt_tokens") or hit.get("output_tokens")):
+            return hit
+        try:
+            for ev in reversed(self.chat_event_log(sid).read_all()):
+                if ev.get("type") == "llm_speed":
+                    return _last_llm_payload(ev)
+        except Exception:
+            pass
+        return None
 
     def add_chat_listener(self, sid: str, cb) -> None:
         with self._chat_lock:
@@ -955,11 +1002,16 @@ class AppServices:
         stream_prompt = stream_completion = 0
         stopped_usage = None
         last_snap = 0.0
+        last_llm: dict = {}
         t_start = time.time()
 
         def on_ev(ev):
+            """落盘前的事件规范化：补 turn_start 的用户原文、给下载链接补会话 id、记最近一次调用用量。
+
+            返回规范化后的副本，调用方要把这一份推给 SSE 监听器。
+            """
             nonlocal downloads, usage_final, turn_elapsed, saw_final, final_text
-            nonlocal stream_prompt, stream_completion, stopped_usage, last_snap
+            nonlocal stream_prompt, stream_completion, stopped_usage, last_snap, last_llm
             ev = dict(ev)
             etype = ev.get("type")
             if etype == "turn_start":
@@ -973,13 +1025,7 @@ class AppServices:
                 final_text = str(ev.get("content") or "")
                 turn_elapsed = float(ev.get("elapsed_sec") or 0.0)
                 usage_final = dict(ev.get("usage") or {})
-                norm_dl = []
-                for item in (ev.get("downloads") or []):
-                    d_item = dict(item)
-                    if d_item.get("filename"):
-                        d_item["url"] = f"/download/{sid}/{quote(str(d_item['filename']))}"
-                    norm_dl.append(d_item)
-                downloads = norm_dl
+                downloads = _normalize_chat_downloads(sid, ev.get("downloads"))
                 ev["downloads"] = downloads
             elif etype == "tool_result" and ev.get("name") == "present" and not ev.get("error"):
                 for f in _parse_present_files(ev.get("content")):
@@ -987,6 +1033,7 @@ class AppServices:
             elif etype == "llm_speed":
                 stream_prompt = int(ev.get("turn_prompt_tokens") or 0) or stream_prompt
                 stream_completion = int(ev.get("turn_output_tokens") or 0) or stream_completion
+                last_llm = _last_llm_payload(ev)
             elif etype == "stopped":
                 su = ev.get("usage") or {}
                 stopped_usage = {"prompt": int(su.get("prompt") or 0),
@@ -1006,6 +1053,7 @@ class AppServices:
                     self.store.update_meta("chat", sid, inflight_turn=snap)
                 except Exception:
                     pass
+            return ev
 
         try:
             bind_session_for_thread(sdir)
@@ -1013,9 +1061,7 @@ class AppServices:
             runner = self.get_chat_runner(sid)
             self._run_chat_turn(sid, message, image_urls, emit_event=on_ev, runner=runner)
         except Exception as e:  # noqa: BLE001
-            ev = {"type": "error", "content": str(e)}
-            on_ev(ev)
-            self._notify_chat_listeners(sid, ev)
+            self._notify_chat_listeners(sid, on_ev({"type": "error", "content": str(e)}))
         finally:
             try:
                 log.flush()
@@ -1023,7 +1069,8 @@ class AppServices:
                 c = int(usage_final.get("completion") or stream_completion)
                 if stopped_usage is not None and not usage_final and not parts:
                     self.save_chat_result(sid, runner, None,
-                                          stopped_usage["prompt"], stopped_usage["completion"])
+                                          stopped_usage["prompt"], stopped_usage["completion"],
+                                          last_llm=last_llm)
                 else:
                     p = int(usage_final.get("prompt") or (stopped_usage or {}).get("prompt") or p)
                     c = int(usage_final.get("completion") or (stopped_usage or {}).get("completion") or c)
@@ -1038,7 +1085,7 @@ class AppServices:
                         "agent_downloads": downloads,
                         "presented_files": [dict(f) for f in presented],
                     }
-                    self.save_chat_result(sid, runner, turn_record, p, c)
+                    self.save_chat_result(sid, runner, turn_record, p, c, last_llm=last_llm)
             except Exception:
                 try:
                     self.store.update_meta("chat", sid, inflight_turn=None)

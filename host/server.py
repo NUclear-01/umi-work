@@ -524,11 +524,13 @@ def create_app(services: AppServices | None = None,
         if kind == "task":
             st = services.get_task_state(sid).get("usage") or {}
             tp, tc = int(st.get("prompt") or 0), int(st.get("completion") or 0)
+        # chat 顶栏四项是"最近一次调用"的单次口径；task 的同一口径由 state.usage.last_* 给
+        last_llm = services.chat_last_llm(sid, meta) if kind == "chat" else None
         return {
             "session_id": sid, "total_prompt_tokens": tp, "total_completion_tokens": tc,
             "total_tokens": tp + tc, "usage_estimated": bool(meta.get("usage_estimated", False)),
-            "turn_count": len(turns), "current_speed_tps": meta.get("current_tps", 0.0),
-            "last_llm": meta.get("last_llm"),
+            "turn_count": len(turns), "current_speed_tps": float((last_llm or {}).get("tps") or 0.0),
+            "last_llm": last_llm,
             "turn_durations": [{"index": t.get("index"), "elapsed_sec": t.get("elapsed_sec")} for t in turns],
         }
 
