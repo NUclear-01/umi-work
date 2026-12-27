@@ -192,7 +192,7 @@ chat 侧接入口：chat 运行时 `AgentRunner` 的轮间钩子调用对应 `Re
 1. **logo 与 sprite**：`index.html` 中 `<symbol>` id 全集与 4 个 logo URL 一字不动；sprite 内无 `<image>`/外部图片；每个 symbol 仍被 `TRACE_ICON_IDS` 或页面/JS 引用；图标查表映射 `TRACE_ICON_IDS` 保持原表。
 2. **右侧 workflow**：步骤分节 `groupRailItems` 的展开规则（`deliverable` 或有产物可展开、当前步默认展开、手动 toggle 优先、无交付物无产物静态表头）、`kind:"input"` 项的“填写参数 / 全部用默认值 / 输入数据（只读）”交互、参数卡 `#railCards` 原地更新、`#railUsage` 统计行、命令行面板切换与按钮行为全部保持。终态新增 `not_delivered` 显示为“未交付收束”（友好提示，不算红色崩溃报错）。
 3. **详细上下文显示与监测**：
-   - 顶栏 `statPrompt/statCompletion/statCtx/statSpeed` 四个值更新规则与旧版一致（含估算前缀 `≈`、单次 prompt 上下文高亮 `.live`、相邻 `task_usage` 差值算任务速度）；
+   - 顶栏 `statPrompt/statCompletion/statCtx/statSpeed` 四个值统一为「最近一次模型调用」的单次口径：task 取 `state.usage.last_*`，chat 取 `llm_speed` 事件并随轮次落盘 `last_llm`、刷新后由 `GET /api/stats/{sid}` 恢复（估算前缀 `≈`、`.live` 高亮、相邻 `task_usage` 差值算任务速度保持）；chat 的本轮累计留在回答下方的 meta 行；
    - 思考块（thinking channel `<details>` 折叠摘要字数 + 双帧 logo 徽章）与答复正文流式块、`task_progress` 七类分类与结论直显/业务详情折叠、心跳行原地更新与“生成中 Ns”计时合并、工具行与参数/结果展开、`usage` 与右栏合计、错误/停止状态、路径遮罩 `maskServerPaths` 全部保留；
    - 此外 `GET /api/task/{sid}/state` 附带 `context_stats`（`peak_prompt/peak_context` 等），在 `#railUsage` 或顶栏上下文卡片的悬停提示里展示峰值上下文，让原本只落盘的峰值数据对用户可见。
 
