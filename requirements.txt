@@ -9,6 +9,9 @@ openai
 langchain-core
 langchain-openai
 langgraph
+# MCP 服务端（streamable-http，挂在 /mcp）。实测 1.30.0：FastMCP 对**同步**工具是在
+# 事件循环线程上直接调用的，所以 agent_mcp.py 的工具一律 async + 线程卸载；
+# 换版本先跑 tests/test_agent_mcp_wire.py
 mcp
 typing_extensions
 ezdxf

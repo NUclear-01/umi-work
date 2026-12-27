@@ -23,12 +23,20 @@ desktop.ini
 
 # ---------------------------------------------------------------- 运行时产物（每次跑任务都会变，不进版本库）
 # 会话 / 上传 / 输出目录：仓库只需要目录本身，不需要里面的东西
-outputs/*
-!outputs/.gitkeep
-uploads/*
-!uploads/.gitkeep
-user_history/*
-!user_history/.gitkeep
+data/outputs/*
+!data/outputs/.gitkeep
+data/uploads/*
+!data/uploads/.gitkeep
+data/user_history/*
+!data/user_history/.gitkeep
+data/chat_sessions/*
+!data/chat_sessions/.gitkeep
+data/task_sessions/*
+!data/task_sessions/.gitkeep
+
+# 临时实验区：只留占位，内容不入库
+scratch/*
+!scratch/.gitkeep
 
 # 会话工作目录可能落在仓库里（<task>_work），一律忽略
 *_work/
@@ -39,7 +47,7 @@ work/trials.json
 params_*.json
 
 # 测试用的临时目录（多数测试自己清；跑挂的会留下给人看，兜底一律不入库）
-tests/_tmp/
+task/tests/_tmp/
 
 # ---------------------------------------------------------------- 日志 / 临时
 *.log
@@ -56,7 +64,4 @@ settings.local.json
 agent_tokens.json
 .env
 .env.*
-
-# ---------------------------------------------------------------- 生成件
-# 由 devtools/make_handoff.py 生成（含密钥；模板 AGENT_HANDOFF.md 在库里，生成件只发给接入方）
 HANDOFF.local.md

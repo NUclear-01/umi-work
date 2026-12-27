@@ -9,3 +9,7 @@
 # 这里显式点名，免得以后有人改动检测规则时把它当文本处理）。
 * text=auto eol=lf
 *.png binary
+
+# 工程资产按原始字节保存（sha256 指纹按字节算，不做换行转换）
+*.dxf binary
+*.pkl binary
