@@ -300,6 +300,80 @@ class ChatPersistenceRefreshTests(unittest.TestCase):
         st2 = s2.manager_state(sid, user="admin")
         self.assertEqual(len(st2["history"]), 2)
 
+    def test_live_final_answer_download_url_carries_sid_and_last_llm_persists(self):
+        """agent 拼的下载地址不带会话 id（/download/output.dxf）；推给 SSE 的那份必须已补成
+        /download/{sid}/output.dxf，否则前端实时按钮 404（落盘的那份是对的，刷新后才正常）。"""
+        dxf_bytes = b"0\nSECTION\n  2\nHEADER\n  0\nENDSEC\n  0\nEOF\n"
+
+        class PinwheelRunner(BlockingFakeRunner):
+            def run_turn(self, user_input, image_urls=None, on_event=None):
+                self.busy = True
+                self.messages.append(HumanMessage(content=user_input))
+                try:
+                    on_event({"type": "turn_start"})
+                    on_event({"type": "llm_speed", "output_tokens": 36, "prompt_tokens": 5809, "cached_tokens": 5720,
+                              "gen_sec": 1.157, "tps": 31.11, "estimated": False,
+                              "turn_prompt_tokens": 27004, "turn_output_tokens": 454})
+                    (self.session_dir / "outputs" / "output.dxf").write_bytes(dxf_bytes)
+                    on_event({"type": "llm_speed", "output_tokens": 135, "prompt_tokens": 5849, "cached_tokens": 5804,
+                              "gen_sec": 2.5, "tps": 54.0, "estimated": False,
+                              "turn_prompt_tokens": 32853, "turn_output_tokens": 589})
+                    on_event({"type": "final_answer", "content": "已保存", "elapsed_sec": 3.0,
+                              "usage": {"prompt": 32853, "completion": 589},
+                              "downloads": [{"filename": "output.dxf", "url": "/download/output.dxf"}]})
+                    self.messages.append(AIMessage(content="已保存"))
+                    return "已保存"
+                finally:
+                    self.busy = False
+
+        sid = json.loads(self._http("POST", "/api/session", {"kind": "chat"})[2])["session_id"]
+        runner = PinwheelRunner()
+        runner.session_dir = self.store.dir_for("chat", sid)
+        self.services.chat_runners[sid] = runner
+        conn = self._conn()
+        body = json.dumps({"message": "画一个纸风车，保存到output.dxf"}, ensure_ascii=False).encode("utf-8")
+        conn.request("POST", f"/api/chat/{sid}", body=body, headers={
+            "Cookie": self.cookie, "Content-Type": "application/json", "Accept": "text/event-stream",
+        })
+        finals = []
+        for ev, _st in _sse_iter(conn):
+            if ev is None or ev.get("type") == "chat_turn_end":
+                break
+            if ev.get("type") == "final_answer":
+                finals.append(ev)
+        conn.close()
+
+        self.assertEqual(len(finals), 1)
+        dl = finals[0]["downloads"][0]
+        self.assertEqual(dl["filename"], "output.dxf")
+        self.assertEqual(dl["url"], f"/download/{sid}/output.dxf", "实时流里的下载地址必须带会话 id")
+        status, headers, raw = self._http("GET", dl["url"])
+        self.assertEqual(status, 200, raw)
+        self.assertIn("attachment", headers.get("content-disposition", ""))
+        self.assertEqual(raw, dxf_bytes)
+        # 落盘的那份与推流一致
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline and not self._get_json(f"/api/session/{sid}")["turns"]:
+            time.sleep(0.05)
+        saved = self._get_json(f"/api/session/{sid}")["turns"][0]["agent_downloads"]
+        self.assertEqual(saved, finals[0]["downloads"])
+
+        # 顶栏口径是最近一次调用：随轮次落盘，/api/stats 原样给出
+        st = self._get_json(f"/api/stats/{sid}")
+        self.assertEqual(st["total_prompt_tokens"], 32853, "会话累计仍按轮次累加")
+        self.assertEqual(st["last_llm"]["prompt_tokens"], 5849)
+        self.assertEqual(st["last_llm"]["output_tokens"], 135)
+        self.assertEqual(st["current_speed_tps"], 54.0)
+        # 旧会话没落过 last_llm：从事件日志回捞同一条
+        meta = self.store.read_meta("chat", sid)
+        meta.pop("last_llm")
+        self.store.save_meta("chat", sid, meta)
+        st2 = self._get_json(f"/api/stats/{sid}")
+        self.assertEqual(st2["last_llm"], st["last_llm"])
+        # 没有任何模型调用的会话：不臆造
+        empty = json.loads(self._http("POST", "/api/session", {"kind": "chat"})[2])["session_id"]
+        self.assertIsNone(self._get_json(f"/api/stats/{empty}")["last_llm"])
+
 
 class SessionStoreConcurrencyTests(unittest.TestCase):
     def test_multi_instance_atomic_update_no_lost_update_no_orphan_tmp(self):
